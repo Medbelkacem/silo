@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Silo brand tokens — flat, no gradients, hairlines. */
+/* Silo tokens: flat, no gradients, hairlines */
 @theme {
   --color-green: #0B6B4F;
   --color-green-ink: #F7F4EC;

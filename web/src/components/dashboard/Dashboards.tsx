@@ -16,7 +16,7 @@ import { VerificationBox } from "@/components/shell/OrgProfile";
 
 type Stat = { label: string; value: ReactNode; href?: string; tone?: "green" | "amber" | "error" };
 
-/** Flat stat strip from the design canvas: big numbers on hairlines. 2 columns on phones, 3 on tablets, one row on desktop. */
+/** Stat strip: 2 cols on phones, 3 on tablets, one row on desktop. */
 export function StatStrip({ stats }: { stats: Stat[] }) {
   return (
     <div className="grid grid-cols-2 border-t border-hairline md:grid-cols-3 nav:grid-cols-6">

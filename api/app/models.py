@@ -235,7 +235,6 @@ class Event(Base):
     data: Mapped[dict | None] = mapped_column(JSON)
 
 
-# ---------------------------------------------------------------- full MVP additions
 
 class Request(TimeMixin, Base):
     """A buyer's "wanted" post (product or space), matched to sellers/hosts who reply with offers."""

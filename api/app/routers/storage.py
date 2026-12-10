@@ -1,4 +1,4 @@
-"""Space bookings, storage agreements, stock transfers into a booked space, and orders the host prepares (flows D, E)."""
+"""Space bookings, storage agreements, stock transfers into a booked space, and orders the host prepares ."""
 
 import secrets
 from datetime import date
@@ -58,7 +58,7 @@ def booking_out(b: Booking, *, viewer: str) -> dict:
     }
 
 
-# ------------------------------------------------------------- merchant (buyer or seller org)
+# merchant side
 
 def _merchant(ctx) -> Organization:
     if not ctx.org or not (ctx.org.is_buyer or ctx.org.is_seller):
@@ -221,7 +221,7 @@ def cancel_transfer(tid: str, ctx: Auth):
     return transfer_out(t)
 
 
-# ------------------------------------------------------------- host
+# host
 
 def _host_booking(ctx, bid: str) -> Booking:
     org = ctx.require_org("host")

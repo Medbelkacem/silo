@@ -38,10 +38,8 @@ def read_token(token: str, kind: str) -> str | None:
     return data["sub"] if data.get("typ") == kind else None
 
 
-# ---- delivery code -------------------------------------------------------------
-# The 4-digit code is derived (HMAC) from the parcel id and attempt number, so no
-# plaintext is stored: the database keeps only a hash for verification, and the
-# public tracking page re-derives it only while the parcel is OUT_FOR_DELIVERY.
+# Delivery code: HMAC of parcel id + attempt, so we only store a hash.
+# The tracking page recomputes it when it needs to show it.
 
 def delivery_code(parcel_id: str, attempt: int) -> str:
     mac = hmac.new(settings().code_secret.encode(), f"{parcel_id}:{attempt}".encode(), hashlib.sha256).digest()

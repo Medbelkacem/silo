@@ -1,7 +1,4 @@
-/**
- * State machines — one transition map per entity (brief §9). The backend mirrors this
- * file in api/app/domain/transitions.py; both are tested against the same table.
- */
+// Allowed status changes. Keep in sync with api/app/domain/transitions.py.
 export const REQUEST = {
   OPEN: ["MATCHED", "EXPIRED", "CLOSED"],
   MATCHED: ["CLOSED", "EXPIRED"],

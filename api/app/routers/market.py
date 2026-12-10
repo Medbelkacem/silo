@@ -82,7 +82,7 @@ def request_out(db, r: Request, *, with_offers: bool, viewer_org: str | None = N
     return out
 
 
-# ---------------- seller (merchant) side
+# seller (merchant) side
 
 @router.post("/merchant/requests")
 def create_request(body: RequestIn, ctx: Auth):
@@ -172,7 +172,7 @@ def accept_offer(oid: str, body: AcceptIn, ctx: Auth):
     return {"bookingId": b.id}
 
 
-# ---------------- warehouse owner side
+# warehouse owner side
 
 @router.get("/provider/requests")
 def incoming(ctx: Auth):

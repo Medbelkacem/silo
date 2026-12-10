@@ -120,7 +120,7 @@ def set_stock(pid: str, body: StockIn, ctx: Auth):
     return product_out(db, p)
 
 
-# ------------------------------------------------------------------ deliveries from stock
+# deliveries from stock
 
 class ShipmentIn(In):
     product_id: str

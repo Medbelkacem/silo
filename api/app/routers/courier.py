@@ -109,8 +109,7 @@ def start(pid: str, ctx: Auth):
     p.code_hash = code_hash(p.id, delivery_code(p.id, attempt))
     p.code_attempts = 0
     p.code_locked = False
-    # Rule 5: the SMS never carries the code; it points to the tracking page, which shows it while out for delivery.
-    # Parcels going to a pickup point get their SMS when the counter scans them in.
+    # no code in the SMS, only the tracking link (pickup point parcels get theirs at scan-in)
     if not p.order.pickup_point_id:
         send_sms(ctx.db, p.order.recipient_phone,
                  f"Silo : votre colis {p.tracking_code} arrive aujourd'hui. Votre code de remise : {tracking_url(p.tracking_token)}",

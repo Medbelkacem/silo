@@ -73,7 +73,7 @@ def admin_client() -> TestClient:
     return c
 
 
-# ------------------------------------------------------------------ rules
+# rules
 
 def test_transition_maps():
     assert can("order", "PLACED", "CONFIRMED") and not can("order", "PLACED", "COMPLETED")
@@ -100,7 +100,7 @@ def test_events_append_only():
         db.execute(text("UPDATE events SET action = 'X' WHERE id = (SELECT min(id) FROM events)"))
 
 
-# ------------------------------------------------------------------ delivery from stock
+# delivery from stock
 
 def test_shipment_from_stock_to_customer(make):
     seller, company, courier, product, _tag = setup_world(make)
@@ -211,7 +211,7 @@ def test_sms_never_contains_the_code(make):
     assert all(delivery_code(p["id"], 1) not in m.body.replace(p["trackingCode"], "") for m in msgs)
 
 
-# ------------------------------------------------------------------ warehouse
+# warehouse
 
 def host_space(make, tag, **kw):
     host = make(["host"], wilaya=19)

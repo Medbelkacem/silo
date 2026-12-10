@@ -1,5 +1,4 @@
-"""Sample delivery history for app.demo: ~450 shipments over the last 90 days, each with its full event timeline,
-settlement lines, cash hand-overs, SMS and notifications, so dashboards, tracking and customer reliability have content."""
+"""Fake delivery history for app.demo (last 90 days)."""
 
 import random
 import secrets
@@ -58,7 +57,7 @@ def _customers(rng: random.Random, n: int = 160) -> list[dict]:
 
 
 def _timeline(rng, t0: datetime, delay: int, at_point: bool, risk: float) -> list[tuple[datetime, str, str, dict | None]]:
-    """The whole planned life of a parcel as (time, who, parcel status, data); who is seller|company|courier|point."""
+    # list of (time, who, status, data); who = seller / company / courier / point
     ev = [(t0, "seller", "CREATED", None)]
     if rng.random() < 0.04:
         if rng.random() < 0.5:
@@ -193,7 +192,7 @@ def seed_history(db, orgs: dict, users: dict, roles: dict, products: dict, now: 
 
 
 def _settle(db, rng, rows, now: datetime) -> None:
-    """Mirror of records.create_order_lines, with the hand-overs and payments that happened since."""
+    # same lines as records.create_order_lines, plus what has been paid since
     for o, p, at, point, r in rows:
         collected = p.cod_amount_da
         gap = None

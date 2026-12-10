@@ -1,4 +1,4 @@
-# Silo — local stack. `docker-compose up -d db` for development (API and web run on the host),
+# Silo local stack. `docker-compose up -d db` for development (API and web run on the host),
 # or `docker-compose up --build` to run everything in containers.
 services:
   db:

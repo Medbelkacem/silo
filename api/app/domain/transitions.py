@@ -1,4 +1,4 @@
-"""State machines (brief §9). Mirrors web/src/lib/domain/transitions.ts."""
+"""Allowed status changes. Keep in sync with web/src/lib/domain/transitions.ts."""
 
 MAX_DELIVERY_ATTEMPTS = 3
 

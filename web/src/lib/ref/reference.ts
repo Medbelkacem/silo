@@ -1,7 +1,4 @@
-/**
- * Reference lists (allowed by the "no demo data" rule). Categories are the initial
- * admin-editable set; the backend stores them in a table seeded by migration.
- */
+// Reference lists. Categories are also seeded in the DB by the first migration.
 export type Labeled = { id: string; fr: string; ar: string; en?: string };
 
 export const CATEGORIES: readonly Labeled[] = [

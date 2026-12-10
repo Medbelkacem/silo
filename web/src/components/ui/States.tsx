@@ -3,7 +3,7 @@ import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { Button, ButtonLink } from "./Button";
 
-/** One sentence and one button — every list's empty state. */
+/** Empty state: one sentence + one button. */
 export function EmptyState({ text, cta, href, onClick, icon }: { text: string; cta?: string; href?: string; onClick?: () => void; icon?: ReactNode }) {
   return (
     <div className="flex flex-col items-start gap-4 border-y border-hairline py-8">

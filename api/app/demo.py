@@ -187,7 +187,6 @@ def _storage_and_requests(db, orgs, locs) -> None:
 
 
 def _more_storage(db, orgs, users, products, now) -> None:
-    """Bookings in every state, hosted stock that ships to customers, arrivals, space requests and offers."""
     space = {sp.title: sp for sp in db.scalars(select(Space).where(Space.host_org_id.in_([o.id for o in orgs.values()])))}
     host_name = {k: o.name for k, o in orgs.items()}
 
@@ -244,7 +243,7 @@ def _more_storage(db, orgs, users, products, now) -> None:
     book("import", "Chambre froide 40 palettes à Oran", "DECLINED", -3, 2, pallets=10, msg="Essai produits frais")
     book("boutique", "Chambre froide 60 palettes à Rouiba", "CANCELLED", -20, 1, pallets=4)
 
-    # one arrival on the way, one being prepared
+    # transfers still open
     p, levels = products[("ziban", "DAT-DN5")]
     own = next(lv.location for lv in levels if lv.location.kind == "OWN")
     db.add(StockTransfer(merchant_org_id=orgs["ziban"].id, booking_id=b2.id, from_location_id=own.id, to_location_id=b2.location_id,
@@ -261,7 +260,7 @@ def _more_storage(db, orgs, users, products, now) -> None:
     db.add(Dispute(booking_id=b2.id, opened_by_org_id=orgs["ziban"].id, status="OPEN",
                    reason="Deux palettes stockées hors de la zone convenue, près de la porte."))
 
-    # space requests with matches and offers
+    # space requests
     reqs = [
         ("tlemcen", "Cherche 100 m² sec à Oran", 31, 100, "AMBIENT", 90000, 25, "Textile en cartons, rotation mensuelle.",
          [("ouest", "Hangar 800 m² à Es Senia", 82000, "SENT", "100 m² disponibles dès la semaine prochaine."),

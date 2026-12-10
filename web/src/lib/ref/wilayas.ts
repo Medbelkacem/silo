@@ -1,4 +1,4 @@
-/** The 58 wilayas of Algeria (reference data, not demo data). Codes are official. */
+/** The 58 wilayas, official codes. */
 export type Wilaya = { code: number; fr: string; ar: string };
 
 export const WILAYAS: readonly Wilaya[] = [

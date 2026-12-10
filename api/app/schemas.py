@@ -13,7 +13,7 @@ class In(BaseModel):
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True, extra="forbid", str_strip_whitespace=True)
 
 
-# Three kinds of account (+ couriers): the buying side is part of the seller account.
+# seller / host / company (+ couriers)
 Role = Literal["seller", "host", "company", "courier"]
 Wilaya = Field(ge=1, le=58)
 Phone = Field(pattern=r"^0[567]\d{8}$")
@@ -87,7 +87,7 @@ class ScanIn(In):
     tracking_code: str = Field(max_length=20)
 
 
-# ---------- serializers ----------
+# serializers
 
 def org_out(o: Organization | None) -> dict | None:
     if not o:
@@ -140,10 +140,8 @@ def offer_out(o: Order) -> dict:
 
 
 def order_out(o: Order, *, viewer: Literal["buyer", "seller", "host", "counter", "company", "courier"]) -> dict:
-    """Rule 6: in drop-shipping the end customer's phone and address are hidden from the seller.
-    Rule 7: the pickup address is revealed once the order is confirmed."""
     direct = o.buyer_org_id == o.seller_org_id  # seller shipping its own stock to its own customer
-    # The warehouse owner preparing a parcel never sees the end customer's name, phone or address.
+    # host never sees the customer's details
     hide_customer = viewer in ("host", "counter") or (viewer == "seller" and o.destination == "CUSTOMER" and not direct)
     show_name = not hide_customer or viewer == "counter"  # the pickup counter calls the customer by name, nothing more
     show_pickup = viewer in ("seller", "company", "courier") or o.status not in ("PLACED", "REJECTED", "CANCELLED")

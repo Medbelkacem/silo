@@ -27,12 +27,11 @@ router = APIRouter(tags=["records"])
 MIN_RATINGS = 3
 
 
-# ------------------------------------------------------------------ settlements
+# settlements
 
 def create_order_lines(db, o: Order, collected: int, gap_reason: str | None, holder_org_id: str | None = None) -> None:
-    """After delivery: whoever holds the cash (the company via its courier, or the pickup point) pays the others.
-    Historical note: the company holds the cash. It owes the seller the wholesale total and, in drop-shipping,
-    the buyer's margin; it keeps its delivery fee. A collection gap lands on the buyer margin line, with its reason."""
+    """Who owes what once a parcel is delivered. The holder is whoever took the cash
+    (company through its courier, or the pickup point). Gaps go on the margin line."""
     company, seller, buyer = o.company_org_id, o.seller_org_id, o.buyer_org_id
     holder = holder_org_id or company
     if o.goods_total_da:
@@ -86,7 +85,7 @@ def mark_paid(lid: str, ctx: Auth):
     return line_out(line)
 
 
-# ------------------------------------------------------------------ disputes
+# disputes
 
 class DisputeIn(In):
     order_id: str | None = None
@@ -174,7 +173,7 @@ def resolve(did: str, body: ResolveIn, ctx: Auth):
     return dispute_out(ctx.db, d)
 
 
-# ------------------------------------------------------------------ ratings
+# ratings
 
 class RatingIn(In):
     order_id: str | None = None
@@ -191,7 +190,7 @@ def org_rating(db, org_id: str) -> dict:
 
 @router.post("/ratings")
 def rate(body: RatingIn, ctx: Auth):
-    """Only after a completed order or an ended booking, between parties of it (rule 2)."""
+    """Only after a completed order or an ended booking, between the two parties."""
     if not ctx.org:
         raise err(403, "forbidden", "Aucune organisation")
     if body.order_id:
@@ -233,7 +232,7 @@ def public_rating(oid: str, ctx: Auth):
     return org_rating(ctx.db, oid)
 
 
-# ------------------------------------------------------------------ notifications
+# notifications
 
 @router.get("/notifications")
 def notifications(ctx: Auth):
@@ -256,7 +255,7 @@ def read_all(ctx: Auth):
     return {"ok": True}
 
 
-# ------------------------------------------------------------------ saved searches + alerts
+# saved searches + alerts
 
 class SavedSearchIn(In):
     kind: Literal["spaces"] = "spaces"

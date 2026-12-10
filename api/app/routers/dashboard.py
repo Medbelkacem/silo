@@ -1,4 +1,4 @@
-"""Per-role dashboard figures. Every number is computed from real rows, never invented."""
+"""Dashboard numbers for each role."""
 
 from datetime import UTC, datetime, timedelta
 

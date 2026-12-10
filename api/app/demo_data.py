@@ -1,4 +1,4 @@
-"""Tables for the larger sample dataset loaded by app.demo (fictional names, addresses and phones)."""
+"""Data for app.demo. All names, addresses and phones are made up."""
 
 SELLERS_EXTRA = {
     "souk": {"name": "Souk Sétif Distribution", "wilaya": 19, "is_seller": True},
@@ -250,7 +250,7 @@ LAST = ["Benali", "Boudjemaa", "Cherifi", "Djaballah", "Haddad", "Belaid", "Said
         "Hamidou", "Kaddour", "Messaoudi", "Rezki", "Tebboune", "Ziani", "Chibane", "Laib", "Bensaid", "Guendouz", "Oukaci",
         "Belhadj", "Ferhani", "Mokrani", "Abdellaoui", "Sahraoui", "Benyahia", "Boukhalfa", "Kherbouche", "Amrouche", "Lounis"]
 
-# Seller -> share of the delivery history and which companies it ships with
+# number of deliveries per seller
 SELLER_ORDERS = {"grossiste": 70, "import": 75, "boutique": 35, "souk": 55, "atlas": 60, "tlemcen": 45, "cirta": 40, "ziban": 40, "petits": 35}
 
 REVIEWS = {
