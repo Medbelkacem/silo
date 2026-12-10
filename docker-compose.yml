@@ -1,0 +1,37 @@
+# Silo — local stack. `docker-compose up -d db` for development (API and web run on the host),
+# or `docker-compose up --build` to run everything in containers.
+services:
+  db:
+    image: postgres:16
+    container_name: silo-mvp-db
+    environment:
+      POSTGRES_USER: silo
+      POSTGRES_PASSWORD: silo
+      POSTGRES_DB: silo
+    ports: ["127.0.0.1:5477:5432"]
+    volumes: [silo-db:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U silo"]
+      interval: 3s
+      retries: 20
+
+  api:
+    build: ./api
+    environment:
+      SILO_DATABASE_URL: postgresql+psycopg://silo:silo@db:5432/silo
+      SILO_JWT_SECRET: ${SILO_JWT_SECRET:-dev-only-jwt-secret-change-me-32-bytes}
+      SILO_CODE_SECRET: ${SILO_CODE_SECRET:-dev-only-code-secret-change-me-32-bytes}
+      SILO_WEB_ORIGIN: http://localhost:3001
+    depends_on:
+      db: { condition: service_healthy }
+    ports: ["127.0.0.1:8010:8010"]
+
+  web:
+    build: ./web
+    environment:
+      API_ORIGIN: http://api:8010
+    depends_on: [api]
+    ports: ["127.0.0.1:3001:3000"]
+
+volumes:
+  silo-db:

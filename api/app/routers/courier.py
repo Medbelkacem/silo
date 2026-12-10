@@ -1,0 +1,119 @@
+from fastapi import APIRouter
+from sqlalchemy import select
+
+from ..deps import Auth, err
+from ..domain.transitions import after_failure
+from ..events import record
+from ..models import Parcel
+from ..schemas import DeliverIn, FailIn, ScanIn, order_out
+from ..security import code_hash, delivery_code
+from ..services import move_order, move_parcel, pick_up
+
+router = APIRouter(prefix="/courier", tags=["courier"])
+
+TABS = {
+    "take": ["ASSIGNED"],
+    "deliver": ["PICKED_UP", "OUT_FOR_DELIVERY", "DELIVERY_FAILED"],
+    "returns": ["RETURN_IN_TRANSIT"],
+}
+
+
+def _mine(ctx, pid: str) -> Parcel:
+    p = ctx.db.get(Parcel, pid)
+    if not p or p.courier_user_id != ctx.user.id:
+        raise err(404, "not_found", "Mission introuvable")
+    return p
+
+
+def mission_out(p: Parcel) -> dict:
+    return order_out(p.order, viewer="courier")
+
+
+@router.get("/missions")
+def missions(ctx: Auth, tab: str = "take"):
+    statuses = TABS.get(tab, TABS["take"])
+    rows = ctx.db.scalars(select(Parcel).where(Parcel.courier_user_id == ctx.user.id, Parcel.status.in_(statuses)).order_by(Parcel.created_at)).unique().all()
+    return {"items": [mission_out(p) for p in rows], "total": len(rows)}
+
+
+@router.get("/missions/{pid}")
+def mission(pid: str, ctx: Auth):
+    return mission_out(_mine(ctx, pid))
+
+
+@router.post("/scan")
+def scan(body: ScanIn, ctx: Auth):
+    """Scan at the stock location: ASSIGNED -> PICKED_UP, stock decrements and the reservation is released."""
+    code = body.tracking_code.strip().upper()
+    p = ctx.db.scalar(select(Parcel).where(Parcel.tracking_code == code))
+    if not p or p.courier_user_id != ctx.user.id:
+        raise err(404, "not_found", "Ce colis ne vous est pas affecté")
+    if p.status == "ASSIGNED":
+        move_parcel(ctx.db, p, "PICKED_UP", ctx.user.id)
+        pick_up(ctx.db, p.order)
+        move_order(ctx.db, p.order, "IN_DELIVERY", ctx.user.id)
+        ctx.db.commit()
+    return mission_out(p)
+
+
+@router.post("/missions/{pid}/start")
+def start(pid: str, ctx: Auth):
+    p = _mine(ctx, pid)
+    attempt = p.failed_attempts + 1
+    move_parcel(ctx.db, p, "OUT_FOR_DELIVERY", ctx.user.id, {"attempt": attempt})
+    p.code_hash = code_hash(p.id, delivery_code(p.id, attempt))
+    p.code_attempts = 0
+    p.code_locked = False
+    ctx.db.commit()
+    return mission_out(p)
+
+
+@router.post("/missions/{pid}/deliver")
+def deliver(pid: str, body: DeliverIn, ctx: Auth):
+    p = _mine(ctx, pid)
+    db = ctx.db
+    if p.status != "OUT_FOR_DELIVERY":
+        raise err(409, "bad_state", "Le colis n'est pas en livraison")
+    if p.code_locked:
+        raise err(423, "code_locked", "Code bloqué après 3 essais. Demandez à votre société de le débloquer.")
+    if code_hash(p.id, body.code) != p.code_hash:
+        p.code_attempts += 1
+        if p.code_attempts >= 3:
+            p.code_locked = True
+            record(db, "parcel", p.id, "CODE_LOCKED", ctx.user.id)
+        db.commit()
+        left = max(0, 3 - p.code_attempts)
+        raise err(400, "code_invalid", f"Code incorrect. Essais restants : {left}")
+    if body.collected_da != p.cod_amount_da and not body.gap_reason:
+        raise err(422, "gap_reason_required", "Montant différent : indiquez la raison de l'écart")
+    p.collected_da = body.collected_da
+    p.collection_gap_reason = body.gap_reason if body.collected_da != p.cod_amount_da else None
+    move_parcel(db, p, "DELIVERED", ctx.user.id, {"collected": body.collected_da, "gap": p.collection_gap_reason})
+    move_order(db, p.order, "COMPLETED", ctx.user.id)
+    db.commit()
+    return mission_out(p)
+
+
+@router.post("/missions/{pid}/fail")
+def fail(pid: str, body: FailIn, ctx: Auth):
+    p = _mine(ctx, pid)
+    db = ctx.db
+    if p.status != "OUT_FOR_DELIVERY":
+        raise err(409, "bad_state", "Le colis n'est pas en livraison")
+    p.failed_attempts += 1
+    move_parcel(db, p, "DELIVERY_FAILED", ctx.user.id, {"reason": body.reason, "attempt": p.failed_attempts})
+    if after_failure(p.failed_attempts) == "RETURN_IN_TRANSIT":
+        move_parcel(db, p, "RETURN_IN_TRANSIT", ctx.user.id, {"auto": True})
+    p.code_hash = None
+    db.commit()
+    return mission_out(p)
+
+
+@router.get("/cash")
+def cash(ctx: Auth):
+    rows = ctx.db.scalars(select(Parcel).where(Parcel.courier_user_id == ctx.user.id, Parcel.status == "DELIVERED",
+                                               Parcel.cash_received_at.is_(None))).unique().all()
+    items = [{"id": p.id, "trackingCode": p.tracking_code, "collectedDa": p.collected_da, "codDa": p.cod_amount_da,
+              "company": p.order.company.name} for p in rows]
+    return {"items": items, "total": len(items), "sumDa": sum(i["collectedDa"] or 0 for i in items)}
+
