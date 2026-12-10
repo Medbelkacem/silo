@@ -14,7 +14,7 @@ const ORDER_TONE: Record<string, Tone> = {
   PLACED: "pending", CONFIRMED: "neutral", IN_DELIVERY: "transit", COMPLETED: "delivered", REJECTED: "failed", CANCELLED: "failed", RETURNED: "failed",
 };
 const PARCEL_TONE: Record<string, Tone> = {
-  CREATED: "pending", ASSIGNED: "neutral", PICKED_UP: "transit", OUT_FOR_DELIVERY: "transit", DELIVERED: "delivered",
+  CREATED: "pending", ASSIGNED: "neutral", PICKED_UP: "transit", OUT_FOR_DELIVERY: "transit", AT_PICKUP_POINT: "pending", DELIVERED: "delivered",
   DELIVERY_FAILED: "failed", RETURN_IN_TRANSIT: "failed", RETURNED: "failed", CANCELLED: "failed",
 };
 

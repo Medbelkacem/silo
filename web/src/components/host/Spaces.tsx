@@ -2,7 +2,9 @@
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
-import { Plus } from "lucide-react";
+import { ImageIcon, Plus } from "lucide-react";
+import { PhotoUploader } from "@/components/media/PhotoUploader";
+import { Sheet } from "@/components/ui/Sheet";
 import clsx from "clsx";
 import { z } from "zod";
 import { useAction, useSession, useTyped } from "@/lib/api/hooks";
@@ -43,6 +45,7 @@ export function HostSpaces() {
                 onClick={() => act.mutate({ path: `/host/spaces/${s.id}/status`, body: { status: s.status === "PUBLISHED" ? "DRAFT" : "PUBLISHED" } })}>
                 {s.status === "PUBLISHED" ? tsel("unpublish") : tsel("publish")}
               </Button>
+              <SpacePhotos space={s} />
             </li>
           ))}
         </ul>
@@ -51,7 +54,25 @@ export function HostSpaces() {
   );
 }
 
+function SpacePhotos({ space }: { space: SpaceDetail }) {
+  const tph = useTranslations("photos");
+  const [open, setOpen] = useState(false);
+  const [photos, setPhotos] = useState<string[]>(space.photos ?? []);
+  const act = useAction({ onSuccess: () => setOpen(false) });
+  return (
+    <>
+      <Button size="sm" variant="ghost" onClick={() => setOpen(true)}><ImageIcon size={16} aria-hidden /> {tph("manage", { n: (space.photos ?? []).length })}</Button>
+      {open ? <Sheet open onClose={() => setOpen(false)} title={space.title}
+        footer={<Button block disabled={act.isPending} onClick={() => act.mutate({ path: `/host/spaces/${space.id}/photos`, body: { photos } })}>{tph("save")}</Button>}>
+        <PhotoUploader value={photos} onChange={setPhotos} />
+        <ErrorText error={act.error} />
+      </Sheet> : null}
+    </>
+  );
+}
+
 export function NewSpaceForm() {
+  const tph = useTranslations("photos");
   const t = useTranslations("hostSpaces");
   const tsp = useTranslations("space");
   const ts = useTranslations("search");
@@ -63,6 +84,7 @@ export function NewSpaceForm() {
   const act = useAction({ onSuccess: () => router.replace("/h/spaces") });
   const [f, setF] = useState({ title: "", description: "", wilaya: String(org?.wilaya ?? ""), commune: "", type: "AMBIENT", surfaceM2: "", palletPositions: "", price: "", minTerm: "1" });
   const [services, setServices] = useState<string[]>([]);
+  const [photos, setPhotos] = useState<string[]>([]);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   const digits = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value.replace(/\D/g, "") });
   const valid = f.title.trim().length >= 4 && f.wilaya && f.commune.trim().length >= 2 && f.price !== "" && (f.surfaceM2 || f.palletPositions);
@@ -75,7 +97,7 @@ export function NewSpaceForm() {
         act.mutate({ path: "/host/spaces", body: {
           title: f.title.trim(), description: f.description.trim(), wilaya: Number(f.wilaya), commune: f.commune.trim(), type: f.type,
           surfaceM2: f.surfaceM2 ? Number(f.surfaceM2) : null, palletPositions: f.palletPositions ? Number(f.palletPositions) : null,
-          pricePerMonthDa: Number(f.price), services, minTermMonths: Number(f.minTerm || 1),
+          pricePerMonthDa: Number(f.price), services, minTermMonths: Number(f.minTerm || 1), photos,
         } });
       }}>
         <Field label={t("titleField")}>{(id) => <Input id={id} value={f.title} onChange={set("title")} />}</Field>
@@ -105,6 +127,7 @@ export function NewSpaceForm() {
             })}
           </div>
         </fieldset>
+        <PhotoUploader value={photos} onChange={setPhotos} label={tph("spaceLabel")} />
         <ErrorText error={act.error} />
         <Button type="submit" size="lg" disabled={act.isPending || !valid}>{t("create")}</Button>
       </form>

@@ -19,10 +19,12 @@ import { formatPhone } from "@/lib/format";
 
 export type Viewer = "seller" | "company";
 
-const STEPS = ["CREATED", "ASSIGNED", "PICKED_UP", "OUT_FOR_DELIVERY", "DELIVERED"];
+const HOME = ["CREATED", "ASSIGNED", "PICKED_UP", "OUT_FOR_DELIVERY", "DELIVERED"];
+const POINT = ["CREATED", "ASSIGNED", "PICKED_UP", "OUT_FOR_DELIVERY", "AT_PICKUP_POINT", "DELIVERED"];
 
-export function Timeline({ status }: { status: string }) {
+export function Timeline({ status, pickup }: { status: string; pickup?: boolean }) {
   const t = useTranslations("status.parcel");
+  const STEPS = pickup ? POINT : HOME;
   const idx = STEPS.indexOf(status);
   return (
     <ol className="flex flex-col gap-2.5">
@@ -112,6 +114,7 @@ export function OrderView({ viewer, api, back }: { viewer: Viewer; api: string; 
                 {o.landmark ? <span className="text-sm font-medium text-muted">{o.landmark}</span> : null}
               </span>
             )],
+            ...(o.pickupPoint ? [[ts("pickupPoint"), <span key="pp" className="flex flex-col items-end"><span>{o.pickupPoint.name}</span><span className="text-sm font-medium text-muted">{o.pickupPoint.address}{o.pickupPoint.hours ? ` · ${o.pickupPoint.hours}` : ""}</span></span>] as [string, React.ReactNode]] : []),
             [ts("from"), <span key="pk" className="flex flex-col items-end"><span>{o.pickup.name}</span><span className="text-sm font-medium text-muted">{[o.pickup.address, o.pickup.commune, wilayaName(o.pickup.wilaya, locale)].filter(Boolean).join(", ")}</span></span>],
             [t("company"), o.company.name],
             ...(!seller ? [[ts("seller"), o.seller.name] as [string, string]] : []),
@@ -127,7 +130,7 @@ export function OrderView({ viewer, api, back }: { viewer: Viewer; api: string; 
           {p ? (
             <section className="flex flex-col gap-3 rounded-[24px] border border-hairline p-5">
               <div className="flex items-center justify-between gap-2"><span className="num font-bold">{p.trackingCode}</span><StatusChip kind="parcel" status={p.status} /></div>
-              <Timeline status={p.status} />
+              <Timeline status={p.status} pickup={!!o.pickupPoint} />
               {p.failedAttempts ? <p className="text-sm font-bold text-error">{p.failedAttempts} / 3</p> : null}
               {seller && p.trackingToken ? (
                 <div className="flex flex-col gap-2 border-t border-hairline pt-3">

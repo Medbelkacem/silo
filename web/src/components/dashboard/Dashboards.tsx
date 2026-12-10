@@ -69,7 +69,7 @@ const N = z.number();
 const SellerD = z.object({ inDelivery: N, deliveredToday: N, deliveredMonth: N, returnsPending: N, toReceiveDa: N, toPayDa: N, products: N,
   unitsOwn: N, unitsWarehouse: N, activeBookings: N, transfersPending: N, offersToReview: N,
   lowStock: z.array(z.object({ id: z.string(), name: z.string(), unit: z.string(), available: N })) });
-const HostD = z.object({ published: N, drafts: N, surfaceM2: N, pallets: N, listedMonthlyDa: N, bookingsToReview: N, activeBookings: N, transfersIncoming: N, usedM2: N, feesDueDa: N, incomingRequests: N, toPrepare: N });
+const HostD = z.object({ published: N, drafts: N, surfaceM2: N, pallets: N, listedMonthlyDa: N, bookingsToReview: N, activeBookings: N, transfersIncoming: N, usedM2: N, feesDueDa: N, incomingRequests: N, toPrepare: N, pickupReady: N, pickupIncoming: N });
 const CompanyD = z.object({ toAssign: N, inProgress: N, deliveredToday: N, returns: N, cashPendingDa: N, feesMonthDa: N, tariffs: N, lockedCodes: N });
 export const CourierD = z.object({ offers: N, toPickUp: N, toDeliver: N, deliveredTotal: N, deliveredToday: N, earningsMonthDa: N, cashToHandDa: N });
 const AdminD = z.object({ users: N, orgs: N, pending: N, products: N, spaces: N, ordersMonth: N, deliveredMonth: N, gmvMonthDa: N, openDisputes: N, openRequests: N, activeBookings: N });
@@ -144,6 +144,8 @@ export function HostDashboard() {
           { label: t("activeBookings"), value: q.data.activeBookings, href: "/h/bookings" },
           { label: t("usedM2"), value: <>{q.data.usedM2} m²</> },
           { label: t("transfersIncoming"), value: q.data.transfersIncoming, tone: q.data.transfersIncoming ? "amber" : undefined, href: "/h/transfers" },
+          { label: t("pickupReady"), value: q.data.pickupReady, tone: q.data.pickupReady ? "amber" : undefined, href: "/h/pickup" },
+          { label: t("pickupIncoming"), value: q.data.pickupIncoming, href: "/h/pickup" },
           { label: t("toPrepare"), value: q.data.toPrepare, tone: q.data.toPrepare ? "amber" : undefined, href: "/h/orders" },
           { label: t("feesDue"), value: money(q.data.feesDueDa), href: "/h/settlements" },
         ]} />

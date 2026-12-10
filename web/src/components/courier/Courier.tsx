@@ -173,7 +173,7 @@ export function MissionScreen({ id }: { id: string }) {
         ["N°", <span key="n" className="num">{p.trackingCode}</span>],
         ...(p.failedAttempts ? [["", <span key="a" className="text-error">{t("attempt", { n: p.failedAttempts + 1 })}</span>] as [string, React.ReactNode]] : []),
       ]} />
-      <Timeline status={p.status} />
+      <Timeline status={p.status} pickup={!!o.pickupPoint} />
       <ErrorText error={err} />
 
       {p.status === "ASSIGNED" ? (
@@ -188,7 +188,11 @@ export function MissionScreen({ id }: { id: string }) {
       {p.status === "RETURN_IN_TRANSIT" ? <Notice>{t("returnNote")}</Notice> : null}
       {p.status === "DELIVERED" ? <Notice tone="delivered">{t("delivered")}</Notice> : null}
 
-      {p.status === "OUT_FOR_DELIVERY" ? (
+      {p.status === "OUT_FOR_DELIVERY" && o.pickupPoint ? (
+        <Notice tone="transit">{t("dropAtPoint", { name: o.pickupPoint.name, address: o.pickupPoint.address })}</Notice>
+      ) : null}
+      {p.status === "AT_PICKUP_POINT" ? <Notice tone="delivered">{t("droppedAtPoint")}</Notice> : null}
+      {p.status === "OUT_FOR_DELIVERY" && !o.pickupPoint ? (
         <section className="flex flex-col gap-4 rounded-t-[24px] border-t border-hairline pt-4">
           <Segmented label="" value={mode} onChange={setMode} options={[{ value: "deliver", label: t("deliver") }, { value: "fail", label: t("fail") }]} />
           {mode === "deliver" ? (

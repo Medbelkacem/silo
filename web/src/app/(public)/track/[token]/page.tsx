@@ -28,15 +28,26 @@ export default function TrackPage({ params }: { params: Promise<{ token: string 
             <StatusChip kind="parcel" status={q.data.status} />
           </div>
           <p className="text-[15px] text-muted">{q.data.recipientName} · {q.data.commune}, {wilayaName(q.data.wilaya, locale)} · {q.data.company}</p>
+          {q.data.pickupPoint ? (
+            <section className="flex flex-col gap-1 rounded-[24px] border border-hairline p-5">
+              <p className="text-xs font-bold uppercase tracking-[.5px] text-muted">{t("pickupTitle")}</p>
+              <p className="text-lg font-extrabold">{q.data.pickupPoint.name}</p>
+              <p className="text-[15px]">{q.data.pickupPoint.address}, {q.data.pickupPoint.commune}, {wilayaName(q.data.pickupPoint.wilaya, locale)}</p>
+              {q.data.pickupPoint.hours ? <p className="text-sm text-muted">{q.data.pickupPoint.hours}</p> : null}
+              {q.data.pickupPoint.phone ? <a href={`tel:${q.data.pickupPoint.phone}`} className="num text-sm font-bold text-green">{q.data.pickupPoint.phone}</a> : null}
+              <a className="mt-2 text-sm font-bold text-green underline" target="_blank" rel="noreferrer"
+                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${q.data.pickupPoint.address}, ${q.data.pickupPoint.commune}`)}`}>{t("directions")}</a>
+            </section>
+          ) : null}
           {q.data.code ? (
             <section className="flex flex-col gap-3 rounded-[24px] bg-ink p-6 text-paper">
-              <p className="text-sm font-bold uppercase tracking-[.5px] text-paper/70">{t("codeTitle")}</p>
+              <p className="text-sm font-bold uppercase tracking-[.5px] text-paper/70">{q.data.pickupPoint ? t("pickupCodeTitle") : t("codeTitle")}</p>
               <div className="flex gap-2" dir="ltr">
                 {q.data.code.split("").map((d, i) => (
                   <span key={i} className="num flex h-16 w-14 items-center justify-center rounded-[12px] bg-paper text-[32px] font-bold text-ink">{d}</span>
                 ))}
               </div>
-              <p className="text-sm text-paper/80">{t("codeBody")}</p>
+              <p className="text-sm text-paper/80">{q.data.pickupPoint ? t("pickupCodeBody") : t("codeBody")}</p>
               {q.data.courier ? <p className="text-sm">{t("courier")} : <b>{q.data.courier}</b></p> : null}
             </section>
           ) : null}
@@ -45,7 +56,7 @@ export default function TrackPage({ params }: { params: Promise<{ token: string 
           </div>
           {q.data.status === "DELIVERY_FAILED" ? <Notice>{t("failed")}</Notice> : null}
           {["RETURN_IN_TRANSIT", "RETURNED"].includes(q.data.status) ? <Notice>{t("returned")}</Notice> : null}
-          <Timeline status={q.data.status} />
+          <Timeline status={q.data.status} pickup={!!q.data.pickupPoint} />
           <Button variant="secondary" className="self-start" onClick={() => q.refetch()}>{t("refresh")}</Button>
         </>
       )}

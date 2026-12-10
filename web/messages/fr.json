@@ -87,7 +87,8 @@
       "settlements": "Règlements",
       "profile": "Profil",
       "requests": "Demandes reçues",
-      "offers": "Mes offres"
+      "offers": "Mes offres",
+      "pickup": "Point de retrait"
     },
     "c": {
       "home": "Dispatch",
@@ -313,7 +314,8 @@
       "DELIVERY_FAILED": "Échec",
       "RETURN_IN_TRANSIT": "Retour en cours",
       "RETURNED": "Retourné",
-      "CANCELLED": "Annulé"
+      "CANCELLED": "Annulé",
+      "AT_PICKUP_POINT": "Prêt au retrait"
     },
     "product": {
       "DRAFT": "Brouillon",
@@ -431,7 +433,9 @@
     "toCollect": "À encaisser",
     "goTo": "Voir la mission",
     "codeLocked": "Code bloqué après 3 essais. Votre société doit le débloquer.",
-    "release": "Rendre la livraison"
+    "release": "Rendre la livraison",
+    "dropAtPoint": "Déposez ce colis au point de retrait « {name} » ({address}). Le client le retirera là-bas avec son code.",
+    "droppedAtPoint": "Colis déposé au point de retrait."
   },
   "track": {
     "title": "Suivi de colis",
@@ -448,7 +452,11 @@
     },
     "failed": "Tentative échouée. Le livreur repassera.",
     "returned": "Colis retourné à l'expéditeur.",
-    "refresh": "Actualiser"
+    "refresh": "Actualiser",
+    "pickupTitle": "À retirer au point de retrait",
+    "directions": "Itinéraire",
+    "pickupCodeTitle": "Votre code de retrait",
+    "pickupCodeBody": "Présentez ce code au comptoir pour retirer votre colis."
   },
   "admin": {
     "verifyEmpty": "Aucune organisation en attente de vérification.",
@@ -524,7 +532,9 @@
     "unitsWarehouse": "unités en entrepôt",
     "recentShipments": "Livraisons en cours",
     "whereToStore": "Où stocker ?",
-    "toPrepare": "colis à préparer"
+    "toPrepare": "colis à préparer",
+    "pickupReady": "colis prêts au retrait",
+    "pickupIncoming": "colis en route vers mes points"
   },
   "market": {
     "status": {
@@ -768,7 +778,12 @@
     "seller": "Vendeur",
     "date": "Créée le",
     "print": "Imprimer",
-    "cancel": "Annuler la livraison"
+    "cancel": "Annuler la livraison",
+    "destination": "Destination",
+    "toHome": "À domicile",
+    "toPoint": "Point de retrait",
+    "noPoint": "Aucun point de retrait dans cette wilaya pour l'instant.",
+    "pickupPoint": "Point de retrait"
   },
   "stock": {
     "title": "Mon stock",
@@ -801,5 +816,69 @@
     "commune": "Commune",
     "depotAddress": "Adresse du dépôt (visible seulement par le livreur qui vient chercher)",
     "create": "Ajouter au stock"
+  },
+  "photos": {
+    "photo": "Photo {n}",
+    "cover": "Couverture",
+    "remove": "Retirer la photo",
+    "uploading": "Envoi en cours",
+    "add": "Ajouter",
+    "hint": "Jusqu'à {max} photos, JPEG, PNG ou WebP. Elles sont allégées avant l'envoi.",
+    "spaceLabel": "Photos de l'espace",
+    "productLabel": "Photo du produit",
+    "manage": "{n, plural, =0 {Ajouter des photos} one {# photo} other {# photos}}",
+    "save": "Enregistrer les photos"
+  },
+  "pickup": {
+    "title": "Point de retrait",
+    "noPoint": "Vous n'avez pas encore de point de retrait. Déclarez votre boutique ou votre comptoir : les clients viendront y chercher leurs colis.",
+    "addPoint": "Ajouter un point de retrait",
+    "myPoints": "Mes points de retrait",
+    "receiveTitle": "Réception des colis",
+    "receiveBody": "Scannez le QR du colis apporté par le livreur. Le client reçoit alors un SMS avec le lien de son code de retrait.",
+    "typed": "Ou tapez le numéro du colis",
+    "receive": "Réceptionner",
+    "received": "Colis {code} réceptionné : le client est prévenu.",
+    "tabReady": "Prêts au retrait",
+    "tabIncoming": "En route",
+    "tabDone": "Historique",
+    "emptyReady": "Aucun colis en attente de retrait.",
+    "emptyIncoming": "Aucun colis en route vers vos points.",
+    "emptyDone": "Aucun colis remis pour l'instant.",
+    "handover": "Remettre au client",
+    "cancel": "Annuler",
+    "notCollected": "Non retiré : renvoyer",
+    "handedOver": "Remis au client",
+    "pointsBody": "Un point de retrait est un comptoir (boutique, entrepôt) où les clients viennent chercher leurs colis avec leur code à 4 chiffres et paient sur place. Son adresse est publique.",
+    "open": "Ouvert",
+    "closed": "Fermé",
+    "close": "Fermer",
+    "reopen": "Rouvrir",
+    "name": "Nom du point",
+    "namePh": "Ex. Relais Kouba – Librairie El Fadjr",
+    "wilaya": "Wilaya",
+    "commune": "Commune",
+    "address": "Adresse",
+    "addressHint": "Visible par les clients pour venir chercher leur colis.",
+    "hours": "Horaires",
+    "hoursPh": "Ex. 9h–19h, sauf vendredi",
+    "phone": "Téléphone",
+    "create": "Créer le point",
+    "verifyNote": "Les points sont proposés aux vendeurs une fois votre organisation vérifiée."
+  },
+  "reliability": {
+    "level": {
+      "NEW": "Nouveau client",
+      "RELIABLE": "Client fiable",
+      "MIXED": "Historique mitigé",
+      "RISKY": "Client à risque"
+    },
+    "counts": "{d} livrés · {r} retours",
+    "advice": {
+      "NEW": "Aucune livraison connue pour ce numéro sur Silo.",
+      "RELIABLE": "{d} livraisons réussies, aucun retour.",
+      "MIXED": "{d} livrées, {r} retournées. Appelez le client avant d'envoyer.",
+      "RISKY": "{r} colis retournés pour {d} livrés ({f} tentatives échouées). Confirmez par téléphone ou proposez un point de retrait."
+    }
   }
 }

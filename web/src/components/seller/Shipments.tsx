@@ -2,7 +2,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
-import { Plus } from "lucide-react";
+import { Home, Plus, Store } from "lucide-react";
 import clsx from "clsx";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
@@ -14,12 +14,14 @@ import { Field, Input, Select } from "@/components/ui/Field";
 import { ErrorText, Money, Notice } from "@/components/ui/Bits";
 import { ListSkeleton, PageHeader } from "@/components/ui/States";
 import { BackLink } from "@/components/shell/DetailPage";
+import { ReliabilityBanner } from "./Reliability";
 import { ListScreen, OrderList } from "@/components/orders/OrderList";
 import { Segmented } from "@/components/ui/Segmented";
 import { normalizePhone } from "@/lib/format";
 import { WILAYAS, wilayaName } from "@/lib/ref/wilayas";
 
 const Products = z.object({ items: z.array(SellerProduct) });
+const Points = z.object({ items: z.array(z.object({ id: z.string(), name: z.string(), commune: z.string(), address: z.string(), hours: z.string() })) });
 const Quote = z.object({ companies: z.array(z.object({
   companyId: z.string(), companyName: z.string(), feeDa: z.number(), delayDays: z.number(), locationId: z.string(),
   pickup: z.object({ wilaya: z.number(), commune: z.string(), name: z.string() }), distanceKm: z.number().nullable(),
@@ -46,7 +48,11 @@ export function NewShipmentForm() {
   const products = useTyped("/seller/products", Products);
   const items = (products.data?.items ?? []).map((p) => ({ ...p, available: p.stock.reduce((a, s) => a + s.stockQty - s.reservedQty, 0) }))
     .filter((p) => p.available > 0);
-  const [f, setF] = useState({ product: sp.get("product") ?? "", qty: "1", name: "", phone: "", wilaya: "16", commune: "", address: "", landmark: "", price: "", company: "" });
+  const [f, setF] = useState({ product: sp.get("product") ?? "", qty: "1", name: "", phone: "", wilaya: "16", commune: "", address: "", landmark: "", price: "", company: "", point: "" });
+  const [dest, setDest] = useState<"HOME" | "POINT">("HOME");
+  const points = useTyped(dest === "POINT" ? `/pickup-points?wilaya=${f.wilaya}` : null, Points);
+  const pointList = points.data?.items ?? [];
+  const point = pointList.find((p) => p.id === f.point) ?? pointList[0];
   const [touched, setTouched] = useState(false);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   const digits = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value.replace(/\D/g, "") });
@@ -64,7 +70,8 @@ export function NewShipmentForm() {
   const price = f.price === "" ? null : Number(f.price);
   const errs = {
     qty: !product || qty < 1 || qty > (product?.available ?? 0), name: f.name.trim().length < 2, phone: !phone,
-    commune: f.commune.trim().length < 2, address: f.address.trim().length < 4, price: price == null, company: !chosen,
+    commune: dest === "HOME" && f.commune.trim().length < 2, address: dest === "HOME" && f.address.trim().length < 4,
+    point: dest === "POINT" && !point, price: price == null, company: !chosen,
   };
   const show = (k: keyof typeof errs) => touched && errs[k];
 
@@ -81,7 +88,8 @@ export function NewShipmentForm() {
           if (Object.values(errs).some(Boolean)) return;
           act.mutate({ path: "/seller/shipments", body: {
             productId: product!.id, qty, companyOrgId: chosen!.companyId, recipientName: f.name.trim(), recipientPhone: phone,
-            wilaya: Number(f.wilaya), commune: f.commune.trim(), address: f.address.trim(), landmark: f.landmark.trim(), priceDa: price,
+            wilaya: Number(f.wilaya), priceDa: price,
+            ...(dest === "POINT" ? { pickupPointId: point!.id } : { commune: f.commune.trim(), address: f.address.trim(), landmark: f.landmark.trim() }),
           } });
         }}>
           <fieldset className="flex flex-col gap-3">
@@ -100,11 +108,38 @@ export function NewShipmentForm() {
             <div className="grid gap-3 md:grid-cols-2">
               <Field label={t("customerName")} error={show("name") ? tc("required") : null}>{(id) => <Input id={id} autoComplete="name" value={f.name} onChange={set("name")} aria-invalid={show("name")} />}</Field>
               <Field label={t("customerPhone")} error={show("phone") ? t("phoneError") : null}>{(id) => <Input id={id} type="tel" inputMode="tel" dir="ltr" className="num text-start" placeholder="0555 12 34 56" value={f.phone} onChange={set("phone")} aria-invalid={show("phone")} />}</Field>
-              <Field label={t("wilaya")}>{(id) => <Select id={id} value={f.wilaya} onChange={set("wilaya")}>{WILAYAS.map((w) => <option key={w.code} value={w.code}>{String(w.code).padStart(2, "0")} · {locale === "ar" ? w.ar : w.fr}</option>)}</Select>}</Field>
-              <Field label={t("commune")} error={show("commune") ? tc("required") : null}>{(id) => <Input id={id} value={f.commune} onChange={set("commune")} aria-invalid={show("commune")} />}</Field>
             </div>
-            <Field label={t("address")} error={show("address") ? tc("required") : null}>{(id) => <Input id={id} autoComplete="street-address" value={f.address} onChange={set("address")} aria-invalid={show("address")} />}</Field>
-            <Field label={`${t("landmark")} (${tc("optional")})`}>{(id) => <Input id={id} value={f.landmark} onChange={set("landmark")} />}</Field>
+            <ReliabilityBanner phone={phone} />
+            <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t("destination")}>
+              {(["HOME", "POINT"] as const).map((d) => (
+                <button key={d} type="button" role="radio" aria-checked={dest === d} onClick={() => setDest(d)}
+                  className={clsx("flex h-11 items-center justify-center gap-2 rounded-full text-sm", dest === d ? "bg-ink font-bold text-white" : "bg-sand font-semibold")}>
+                  {d === "HOME" ? <Home size={16} aria-hidden /> : <Store size={16} aria-hidden />}{d === "HOME" ? t("toHome") : t("toPoint")}
+                </button>
+              ))}
+            </div>
+            <Field label={t("wilaya")}>{(id) => <Select id={id} value={f.wilaya} onChange={(e) => setF({ ...f, wilaya: e.target.value, point: "" })}>{WILAYAS.map((w) => <option key={w.code} value={w.code}>{String(w.code).padStart(2, "0")} · {locale === "ar" ? w.ar : w.fr}</option>)}</Select>}</Field>
+            {dest === "HOME" ? (
+              <>
+                <Field label={t("commune")} error={show("commune") ? tc("required") : null}>{(id) => <Input id={id} value={f.commune} onChange={set("commune")} aria-invalid={show("commune")} />}</Field>
+                <Field label={t("address")} error={show("address") ? tc("required") : null}>{(id) => <Input id={id} autoComplete="street-address" value={f.address} onChange={set("address")} aria-invalid={show("address")} />}</Field>
+                <Field label={`${t("landmark")} (${tc("optional")})`}>{(id) => <Input id={id} value={f.landmark} onChange={set("landmark")} />}</Field>
+              </>
+            ) : points.isPending ? <ListSkeleton rows={1} /> : pointList.length === 0 ? (
+              <p className="text-sm text-muted">{t("noPoint")}</p>
+            ) : (
+              <ul className="flex flex-col gap-2" role="radiogroup" aria-label={t("toPoint")}>
+                {pointList.map((p) => (
+                  <li key={p.id}>
+                    <button type="button" role="radio" aria-checked={point?.id === p.id} onClick={() => setF({ ...f, point: p.id })}
+                      className={clsx("flex w-full flex-col items-start gap-0.5 rounded-[12px] px-4 py-3 text-start", point?.id === p.id ? "bg-white shadow-[inset_0_0_0_2px_#14211C]" : "bg-sand")}>
+                      <span className="text-sm font-bold">{p.name}</span>
+                      <span className="text-xs text-muted">{p.address}, {p.commune}{p.hours ? ` · ${p.hours}` : ""}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </fieldset>
           <fieldset className="flex flex-col gap-3">
             <legend className="pb-2 text-xs font-bold uppercase tracking-[.5px] text-muted">{t("howTitle")}</legend>

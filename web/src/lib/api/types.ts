@@ -70,6 +70,7 @@ export const SpaceHit = z.object({
   commune: z.string(),
   distanceKm: z.number().nullable(),
   geo: z.object({ lat: z.number(), lng: z.number() }).nullable(),
+  photos: z.array(z.string()).optional(),
 });
 export type SpaceHit = z.infer<typeof SpaceHit>;
 
@@ -136,6 +137,7 @@ export const Order = z.object({
   company: z.object({ id: z.string(), name: z.string() }),
   pickup: z.object({ wilaya: z.number(), commune: z.string(), name: z.string(), address: z.string().nullable() }),
   parcel: Parcel.nullable(),
+  pickupPoint: z.object({ id: z.string(), name: z.string(), commune: z.string(), wilaya: z.number(), address: z.string(), hours: z.string() }).nullable().optional(),
   events: z.array(z.object({ action: z.string(), at: z.string(), data: z.unknown().optional() })).optional(),
 });
 export type Order = z.infer<typeof Order>;
@@ -151,6 +153,7 @@ export type SellerProduct = z.infer<typeof SellerProduct>;
 export const Track = z.object({
   trackingCode: z.string(), status: z.string(), failedAttempts: z.number(), recipientName: z.string(), commune: z.string(),
   wilaya: z.number(), codDa: z.number(), company: z.string(), courier: z.string().nullable(), code: z.string().nullable(),
+  pickupPoint: z.object({ name: z.string(), address: z.string(), commune: z.string(), wilaya: z.number(), hours: z.string(), phone: z.string().nullable() }).nullable().optional(),
   events: z.array(z.object({ action: z.string(), at: z.string() })),
 });
 export type Track = z.infer<typeof Track>;

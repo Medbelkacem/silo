@@ -1,7 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import {
   ArrowLeftRight, Banknote, MessageSquare, Bookmark, Boxes, CalendarCheck, ClipboardList, Flag, FolderTree, Home, Inbox, Megaphone, Scale,
-  ScanLine, ScrollText, Search, Send, ShieldCheck, Store, Tag, Truck, Users, Wallet, Warehouse,
+  ScanLine, ScrollText, Search, Send, ShieldCheck, Store, Tag, Truck, UserRound, Users, Wallet, Warehouse,
 } from "lucide-react";
 import type { Session } from "@/lib/api/types";
 
@@ -28,12 +28,13 @@ export const NAV: Record<Area, NavItem[]> = {
     { id: "h.home", href: "/h", icon: Home, primary: true },
     { id: "h.spaces", href: "/h/spaces", icon: Warehouse, primary: true },
     { id: "h.bookings", href: "/h/bookings", icon: CalendarCheck, primary: true },
-    { id: "h.transfers", href: "/h/transfers", icon: ArrowLeftRight, primary: true },
+    { id: "h.pickup", href: "/h/pickup", icon: Store, primary: true },
+    { id: "h.transfers", href: "/h/transfers", icon: ArrowLeftRight },
     { id: "h.orders", href: "/h/orders", icon: ClipboardList },
     { id: "h.requests", href: "/h/requests", icon: Inbox },
     { id: "h.offers", href: "/h/offers", icon: Send },
     { id: "h.settlements", href: "/h/settlements", icon: Wallet },
-    { id: "h.profile", href: "/h/profile", icon: Store },
+    { id: "h.profile", href: "/h/profile", icon: UserRound },
   ],
   c: [
     { id: "c.home", href: "/c", icon: Truck, primary: true },

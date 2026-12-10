@@ -15,6 +15,7 @@ import { ErrorText, Rows, SectionTitle } from "@/components/ui/Bits";
 import { EmptyState, ErrorState, ListSkeleton, PageHeader } from "@/components/ui/States";
 import { BackLink, NotFound } from "@/components/shell/DetailPage";
 import { CATEGORIES, label } from "@/lib/ref/reference";
+import { PhotoUploader } from "@/components/media/PhotoUploader";
 import { WILAYAS, wilayaName } from "@/lib/ref/wilayas";
 
 const ProductsPage = z.object({ items: z.array(SellerProduct), total: z.number() });
@@ -43,6 +44,10 @@ export function ProductsList() {
             return (
               <li key={p.id} className="border-b border-hairline-soft">
                 <Link href={`/s/products/${p.id}`} className="flex items-center gap-3 py-3.5 hover:bg-paper">
+                  {p.photo ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={p.photo} alt="" className="size-14 flex-none rounded-[12px] bg-sand object-cover" />
+                  ) : null}
                   <div className="flex min-w-0 flex-1 flex-col gap-1">
                     <div className="flex flex-wrap items-center gap-2">{p.stock.map((s) => <span key={s.locationId} className="text-xs text-muted">{s.name} · <span className="num">{s.stockQty - s.reservedQty}</span></span>)}</div>
                     <p className="truncate text-[15px] font-bold">{p.name}</p>
@@ -65,6 +70,7 @@ export function ProductsList() {
 
 export function ProductDetailView({ id }: { id: string }) {
   const t = useTranslations("stock");
+  const tph = useTranslations("photos");
   const locale = useLocale();
   const router = useRouter();
   const q = useTyped(`/seller/products/${id}`, SellerProduct);
@@ -81,6 +87,10 @@ export function ProductDetailView({ id }: { id: string }) {
         <ButtonLink href={`/s/shipments/new?product=${p.id}`} variant="strong" className={avail <= 0 ? "pointer-events-none opacity-50" : undefined}><Truck size={18} aria-hidden /> {t("ship")}</ButtonLink>
       } />
       <ErrorText error={act.error ?? archive.error} />
+      <div className="flex flex-col gap-2">
+        <PhotoUploader value={p.photo ? [p.photo] : []} max={1} label={tph("productLabel")}
+          onChange={(urls) => act.mutate({ path: `/seller/products/${p.id}/photo`, body: { photoUrl: urls[0] ?? null } })} />
+      </div>
       <section>
         <SectionTitle>{t("byLocation")}</SectionTitle>
         <ul className="flex flex-col border-t border-hairline">
@@ -122,14 +132,16 @@ export function ProductDetailView({ id }: { id: string }) {
 
 export function NewProductForm() {
   const t = useTranslations("stock");
+  const tph = useTranslations("photos");
   const tc = useTranslations("common");
   const locale = useLocale();
   const router = useRouter();
   const locations = useTyped("/seller/locations", Locations);
   const act = useAction<{ id: string }>({ onSuccess: (p) => router.replace(`/s/products/${p.id}`) });
-  const [f, setF] = useState({ name: "", sku: "", categoryId: "", description: "", photoUrl: "", unit: "pièce", weightG: "", contents: "", stockQty: "",
+  const [f, setF] = useState({ name: "", sku: "", categoryId: "", description: "", unit: "pièce", weightG: "", contents: "", stockQty: "",
     locationId: "", locName: "Dépôt", locWilaya: "", locCommune: "", locAddress: "" });
   const [touched, setTouched] = useState(false);
+  const [photo, setPhoto] = useState<string[]>([]);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   const own = (locations.data?.items ?? []).filter((l) => l.kind === "OWN");
   const locId = f.locationId || own[0]?.id || "new";
@@ -149,7 +161,7 @@ export function NewProductForm() {
         setTouched(true);
         if (Object.values(errs).some(Boolean)) return;
         act.mutate({ path: "/seller/products", body: {
-          name: f.name.trim(), sku: f.sku.trim(), categoryId: f.categoryId, description: f.description.trim(), photoUrl: f.photoUrl.trim() || null,
+          name: f.name.trim(), sku: f.sku.trim(), categoryId: f.categoryId, description: f.description.trim(), photoUrl: photo[0] ?? null,
           unit: f.unit, weightG: Number(f.weightG || 0), contents: f.contents.trim(), stockQty: Number(f.stockQty),
           ...(!newLoc ? { locationId: locId } : { locationName: f.locName.trim() || "Dépôt", locationWilaya: Number(f.locWilaya), locationCommune: f.locCommune.trim(), locationAddress: f.locAddress.trim() }),
         } });
@@ -169,6 +181,7 @@ export function NewProductForm() {
         <Field label={`${t("description")} (${tc("optional")})`}>
           {(id) => <textarea id={id} rows={2} value={f.description} onChange={set("description")} className="w-full rounded-[12px] bg-sand px-4 py-3 text-base outline-none focus:bg-white focus:shadow-[inset_0_0_0_2px_#14211C]" />}
         </Field>
+        <PhotoUploader value={photo} onChange={setPhoto} max={1} label={tph("productLabel")} />
         <fieldset className="flex flex-col gap-3">
           <legend className="pb-2 text-xs font-bold uppercase tracking-[.5px] text-muted">{t("whereTitle")}</legend>
           <Field label={t("qty")} error={show("stockQty") ? tc("required") : null}>{(id) => <Input id={id} inputMode="numeric" className="num" value={f.stockQty} onChange={(e) => setF({ ...f, stockQty: e.target.value.replace(/\D/g, "") })} aria-invalid={show("stockQty")} />}</Field>

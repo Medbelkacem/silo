@@ -87,7 +87,8 @@
       "settlements": "Settlements",
       "profile": "Profile",
       "requests": "Incoming requests",
-      "offers": "My offers"
+      "offers": "My offers",
+      "pickup": "Pickup point"
     },
     "c": {
       "home": "Dispatch",
@@ -313,7 +314,8 @@
       "DELIVERY_FAILED": "Failed",
       "RETURN_IN_TRANSIT": "Returning",
       "RETURNED": "Returned",
-      "CANCELLED": "Cancelled"
+      "CANCELLED": "Cancelled",
+      "AT_PICKUP_POINT": "Ready for pickup"
     },
     "product": {
       "DRAFT": "Draft",
@@ -431,7 +433,9 @@
     "toCollect": "To collect",
     "goTo": "See the job",
     "codeLocked": "Code locked after 3 attempts. Your company must unlock it.",
-    "release": "Give the job back"
+    "release": "Give the job back",
+    "dropAtPoint": "Drop this parcel at the pickup point “{name}” ({address}). The customer will collect it there with their code.",
+    "droppedAtPoint": "Parcel dropped at the pickup point."
   },
   "track": {
     "title": "Parcel tracking",
@@ -448,7 +452,11 @@
     },
     "failed": "Attempt failed. The courier will come back.",
     "returned": "Parcel returned to the sender.",
-    "refresh": "Refresh"
+    "refresh": "Refresh",
+    "pickupTitle": "To collect at the pickup point",
+    "directions": "Directions",
+    "pickupCodeTitle": "Your pickup code",
+    "pickupCodeBody": "Show this code at the counter to collect your parcel."
   },
   "admin": {
     "verifyEmpty": "No organization waiting for verification.",
@@ -524,7 +532,9 @@
     "unitsWarehouse": "units in warehouses",
     "recentShipments": "Deliveries in progress",
     "whereToStore": "Where to store?",
-    "toPrepare": "parcels to prepare"
+    "toPrepare": "parcels to prepare",
+    "pickupReady": "parcels ready for pickup",
+    "pickupIncoming": "parcels on the way to my points"
   },
   "market": {
     "status": {
@@ -768,7 +778,12 @@
     "seller": "Seller",
     "date": "Created on",
     "print": "Print",
-    "cancel": "Cancel the delivery"
+    "cancel": "Cancel the delivery",
+    "destination": "Destination",
+    "toHome": "Home delivery",
+    "toPoint": "Pickup point",
+    "noPoint": "No pickup point in this wilaya yet.",
+    "pickupPoint": "Pickup point"
   },
   "stock": {
     "title": "My stock",
@@ -801,5 +816,69 @@
     "commune": "Commune",
     "depotAddress": "Depot address (only shown to the courier who picks up)",
     "create": "Add to stock"
+  },
+  "photos": {
+    "photo": "Photo {n}",
+    "cover": "Cover",
+    "remove": "Remove photo",
+    "uploading": "Uploading",
+    "add": "Add",
+    "hint": "Up to {max} photos, JPEG, PNG or WebP. They are made lighter before upload.",
+    "spaceLabel": "Photos of the space",
+    "productLabel": "Product photo",
+    "manage": "{n, plural, =0 {Add photos} one {# photo} other {# photos}}",
+    "save": "Save photos"
+  },
+  "pickup": {
+    "title": "Pickup point",
+    "noPoint": "You don't have a pickup point yet. Declare your shop or counter: customers will come and collect their parcels there.",
+    "addPoint": "Add a pickup point",
+    "myPoints": "My pickup points",
+    "receiveTitle": "Receiving parcels",
+    "receiveBody": "Scan the QR code of the parcel brought by the courier. The customer then gets an SMS with the link to their pickup code.",
+    "typed": "Or type the parcel number",
+    "receive": "Receive",
+    "received": "Parcel {code} received: the customer has been told.",
+    "tabReady": "Ready for pickup",
+    "tabIncoming": "On the way",
+    "tabDone": "History",
+    "emptyReady": "No parcel waiting to be collected.",
+    "emptyIncoming": "No parcel on its way to your points.",
+    "emptyDone": "No parcel handed over yet.",
+    "handover": "Hand over to the customer",
+    "cancel": "Cancel",
+    "notCollected": "Not collected: send back",
+    "handedOver": "Handed over to the customer",
+    "pointsBody": "A pickup point is a counter (shop, warehouse) where customers collect their parcel with their 4-digit code and pay on the spot. Its address is public.",
+    "open": "Open",
+    "closed": "Closed",
+    "close": "Close",
+    "reopen": "Reopen",
+    "name": "Point name",
+    "namePh": "E.g. Kouba relay – El Fadjr bookshop",
+    "wilaya": "Wilaya",
+    "commune": "Commune",
+    "address": "Address",
+    "addressHint": "Shown to customers so they can come and collect their parcel.",
+    "hours": "Opening hours",
+    "hoursPh": "E.g. 9am–7pm, closed Friday",
+    "phone": "Phone",
+    "create": "Create the point",
+    "verifyNote": "Points are offered to sellers once your organization is verified."
+  },
+  "reliability": {
+    "level": {
+      "NEW": "New customer",
+      "RELIABLE": "Reliable customer",
+      "MIXED": "Mixed history",
+      "RISKY": "Risky customer"
+    },
+    "counts": "{d} delivered · {r} returned",
+    "advice": {
+      "NEW": "No known delivery for this number on Silo.",
+      "RELIABLE": "{d} successful deliveries, no returns.",
+      "MIXED": "{d} delivered, {r} returned. Call the customer before shipping.",
+      "RISKY": "{r} parcels returned for {d} delivered ({f} failed attempts). Confirm by phone or offer a pickup point."
+    }
   }
 }

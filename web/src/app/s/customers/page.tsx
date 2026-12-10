@@ -6,8 +6,9 @@ import { ListScreen } from "@/components/orders/OrderList";
 import { EmptyState, ErrorState, ListSkeleton } from "@/components/ui/States";
 import { formatPhone } from "@/lib/format";
 import { wilayaName } from "@/lib/ref/wilayas";
+import { Reliability, ReliabilityChip } from "@/components/seller/Reliability";
 
-const Customers = z.object({ items: z.array(z.object({ id: z.string(), name: z.string(), phone: z.string(), wilaya: z.number(), commune: z.string(), address: z.string(), orders: z.number() })) });
+const Customers = z.object({ items: z.array(z.object({ id: z.string(), name: z.string(), phone: z.string(), wilaya: z.number(), commune: z.string(), address: z.string(), orders: z.number(), reliability: Reliability })) });
 
 export default function Page() {
   const t = useTranslations("customers");
@@ -23,7 +24,7 @@ export default function Page() {
           {q.data.items.map((c) => (
             <li key={c.id} className="flex items-center justify-between gap-3 border-b border-hairline-soft py-3.5">
               <div className="flex min-w-0 flex-col gap-0.5">
-                <p className="text-[15px] font-bold">{c.name}</p>
+                <p className="flex flex-wrap items-center gap-2 text-[15px] font-bold">{c.name}<ReliabilityChip r={c.reliability} /></p>
                 <p className="truncate text-sm text-muted">{c.address}, {c.commune}, {wilayaName(c.wilaya, locale)}</p>
               </div>
               <div className="flex flex-col items-end gap-0.5">
