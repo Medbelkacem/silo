@@ -3,7 +3,6 @@
 Revision ID: 0002
 """
 
-import sqlalchemy as sa
 from alembic import op
 
 revision = "0002"
@@ -13,7 +12,8 @@ depends_on = None
 
 
 def upgrade() -> None:
-    op.add_column("users", sa.Column("is_courier", sa.Boolean(), nullable=False, server_default=sa.false()))
+    # Idempotent: 0001 builds tables from the current models, so on a fresh database the column already exists.
+    op.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS is_courier boolean NOT NULL DEFAULT false")
     op.execute("UPDATE users SET is_courier = true WHERE id IN (SELECT user_id FROM memberships WHERE role = 'COURIER')")
 
 

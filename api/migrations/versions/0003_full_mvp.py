@@ -3,7 +3,6 @@
 Revision ID: 0003
 """
 
-import sqlalchemy as sa
 from alembic import op
 
 from app import models
@@ -19,8 +18,9 @@ NEW = ["requests", "request_matches", "offers", "bookings", "stock_transfers", "
 
 
 def upgrade() -> None:
-    op.add_column("spaces", sa.Column("address", sa.String(240), nullable=False, server_default=""))
-    op.add_column("stock_locations", sa.Column("space_id", sa.String(32), sa.ForeignKey("spaces.id"), nullable=True))
+    # Idempotent: on a fresh database 0001 already created these columns from the current models.
+    op.execute("ALTER TABLE spaces ADD COLUMN IF NOT EXISTS address varchar(240) NOT NULL DEFAULT ''")
+    op.execute("ALTER TABLE stock_locations ADD COLUMN IF NOT EXISTS space_id varchar(32) REFERENCES spaces(id)")
     bind = op.get_bind()
     Base.metadata.create_all(bind, tables=[Base.metadata.tables[t] for t in NEW])
     _ = models
