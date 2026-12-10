@@ -33,18 +33,27 @@ Everything in containers: `docker-compose up --build` (web on http://localhost:3
 
 ## Sample data
 
-`uv run python -m app.demo` loads fictional companies, stock and warehouses so the platform has content
-(`--reset` removes and reloads them). Nothing is labelled as sample data in the interface. Password for
-every account: `silo2026`.
+`uv run python -m app.demo` loads fictional companies, stock, warehouses and three months of activity so the
+platform has content (`--reset` removes and reloads them): 9 sellers with 63 products, 4 warehouse owners
+with 20 spaces and 10 pickup points, 4 delivery companies with 8 couriers, about 450 deliveries in every
+state with their tracking history, settlements, ratings, disputes, bookings, transfers and space requests.
+Nothing is labelled as sample data in the interface. Password for every account: `silo2026`.
 
 | Account | Role |
 |---|---|
-| `yacine@elbaraka.silo` | Seller (Batna), rents 120 m² at El Eulma with 40 bidons stored there |
-| `amel@oranimport.silo` | Seller (Oran) |
+| `yacine@elbaraka.silo` (team: `ines@elbaraka.silo`) | Seller (Batna), stock also at El Eulma and Ouargla |
+| `amel@oranimport.silo` | Seller (Oran), phone accessories and packaging |
 | `nour@boutiquenour.silo` | Seller (Sétif), open space request "150 m² au frais près de Sétif" |
-| `sofiane@hautsplateaux.silo` | Warehouse owner (4 spaces) |
-| `karima@express58.silo`, `hichem@rapideest.silo` | Delivery companies (with tariffs) |
-| `rachid@livreur.silo`, `walid@livreur.silo` | Independent couriers |
+| `lamia@souksetif.silo` | Seller (Sétif), hygiene and cleaning |
+| `farid@atlaselectro.silo` | Seller (Algiers), electronics, stock in a rented box at Bab Ezzouar |
+| `samira@textiles13.silo` | Seller (Tlemcen), textile and shoes |
+| `mourad@maisoncirta.silo` | Seller (Constantine), kitchen and hardware |
+| `aissa@agroziban.silo` | Seller (Biskra), dates and farm supplies, stock at Boufarik |
+| `meriem@petitspas.silo` | Seller (Blida), stationery and toys |
+| `sofiane@hautsplateaux.silo` | Warehouse owner (Sétif area), 2 pickup points |
+| `kamel@mitidja.silo`, `houda@depotsouest.silo`, `brahim@hangarsud.silo` | Warehouse owners (Centre, West, South), pickup points |
+| `karima@express58.silo`, `hichem@rapideest.silo`, `nadia@colissahel.silo`, `omar@ouestlivraison.silo` | Delivery companies (with tariffs) |
+| `rachid@`, `walid@`, `adel@`, `bilal@`, `yassine@`, `mehdi@`, `zakaria@`, `anis@livreur.silo` | Couriers |
 | `admin@equipe.silo` | Silo admin |
 
 Set `NEXT_PUBLIC_DEMO_ACCOUNTS=enabled` in `web/.env.local` to show one-click logins on `/login`
