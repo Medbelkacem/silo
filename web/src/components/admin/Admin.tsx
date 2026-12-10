@@ -9,10 +9,10 @@ import { DisputeT, list } from "@/lib/api/more";
 import { Button, IconButton } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { Field, Input } from "@/components/ui/Field";
-import { DemoChip, ErrorText, StatusChip } from "@/components/ui/Bits";
+import { ErrorText, StatusChip } from "@/components/ui/Bits";
 import { EmptyState, ErrorState, ListSkeleton, PageHeader } from "@/components/ui/States";
 
-const Listing = z.object({ id: z.string(), kind: z.enum(["product", "space"]), title: z.string(), org: z.string(), status: z.string(), isDemo: z.boolean() });
+const Listing = z.object({ id: z.string(), kind: z.enum(["product", "space"]), title: z.string(), org: z.string(), status: z.string() });
 
 export function AdminListings() {
   const t = useTranslations("adminx");
@@ -28,7 +28,7 @@ export function AdminListings() {
           {items.map((l) => (
             <li key={l.id} className="flex flex-wrap items-center gap-3 border-b border-hairline-soft py-3">
               <div className="flex min-w-0 flex-1 flex-col gap-1">
-                <div className="flex gap-2"><StatusChip kind="product" status={l.status} />{l.isDemo ? <DemoChip /> : null}</div>
+                <div className="flex gap-2"><StatusChip kind="product" status={l.status} /></div>
                 <Link href={`/${l.kind === "product" ? "products" : "spaces"}/${l.id}`} className="truncate text-[15px] font-bold hover:underline">{l.title}</Link>
                 <p className="text-sm text-muted">{l.org}</p>
               </div>

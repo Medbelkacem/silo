@@ -9,11 +9,13 @@ import { ErrorText } from "@/components/ui/Bits";
 import { useLogin } from "@/lib/api/hooks";
 import { homeFor } from "@/lib/nav";
 
-const DEMO = process.env.NEXT_PUBLIC_DEMO_ACCOUNTS === "enabled";
+// One-click sample logins: development only, never in a production build.
+const DEMO = process.env.NEXT_PUBLIC_DEMO_ACCOUNTS === "enabled" && process.env.NODE_ENV !== "production";
 const DEMO_PW = "silo2026";
 const DEMO_ACCOUNTS: [string, string][] = [
-  ["grossiste", "Vendeur (Batna, stock en entrepôt)"], ["import", "Vendeur (Oran)"], ["boutique", "Vendeur (Sétif)"],
-  ["hote", "Propriétaire de stock"], ["express", "Société de livraison"], ["livreur", "Livreur"], ["admin", "Admin"],
+  ["yacine@elbaraka.silo", "Vendeur · Batna"], ["amel@oranimport.silo", "Vendeur · Oran"], ["nour@boutiquenour.silo", "Vendeur · Sétif"],
+  ["sofiane@hautsplateaux.silo", "Propriétaire de stock"], ["karima@express58.silo", "Société de livraison"], ["rachid@livreur.silo", "Livreur"],
+  ["admin@equipe.silo", "Admin"],
 ];
 
 export default function LoginPage() {
@@ -55,13 +57,13 @@ export default function LoginPage() {
           <h2 className="text-xs font-bold uppercase tracking-[.5px] text-muted">{t("demoTitle")}</h2>
           <p className="text-sm text-muted">{t("demoBody", { pw: DEMO_PW })}</p>
           <ul className="flex flex-col">
-            {DEMO_ACCOUNTS.map(([k, label]) => (
-              <li key={k} className="flex items-center justify-between gap-3 border-b border-hairline-soft py-2">
+            {DEMO_ACCOUNTS.map(([email, label]) => (
+              <li key={email} className="flex items-center justify-between gap-3 border-b border-hairline-soft py-2">
                 <span className="flex flex-col">
                   <span className="text-sm font-bold">{label}</span>
-                  <span className="num text-xs text-muted">{k}@demo.silo</span>
+                  <span className="num text-xs text-muted">{email}</span>
                 </span>
-                <Button size="sm" variant="secondary" disabled={login.isPending} onClick={() => submit(`${k}@demo.silo`, DEMO_PW)}>{t("useAccount")}</Button>
+                <Button size="sm" variant="secondary" disabled={login.isPending} onClick={() => submit(email, DEMO_PW)}>{t("useAccount")}</Button>
               </li>
             ))}
           </ul>

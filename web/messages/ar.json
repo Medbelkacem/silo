@@ -25,7 +25,6 @@
     "devClearMock": "مسح بيانات المحاكاة",
     "switchArea": "تغيير الفضاء",
     "home": "الرئيسية",
-    "demo": "تجريبي",
     "all": "الكل",
     "delete": "حذف",
     "confirm": "تأكيد",
@@ -213,8 +212,8 @@
     "register": "إنشاء حسابي",
     "passwordTooShort": "8 أحرف على الأقل.",
     "emailInvalid": "بريد إلكتروني غير صالح.",
-    "demoTitle": "حسابات تجريبية",
-    "demoBody": "كلمة المرور للجميع: {pw}",
+    "demoTitle": "دخول سريع",
+    "demoBody": "كلمة المرور: {pw}",
     "useAccount": "استخدام"
   },
   "guard": {

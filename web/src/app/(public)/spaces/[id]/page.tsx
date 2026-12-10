@@ -6,7 +6,7 @@ import { ApiError } from "@/lib/api/client";
 import { useTyped } from "@/lib/api/hooks";
 import { SpaceDetail } from "@/lib/api/types";
 import { Chip } from "@/components/ui/Chip";
-import { DemoChip, Money, Rows } from "@/components/ui/Bits";
+import { Money, Rows } from "@/components/ui/Bits";
 import { ErrorState, ListSkeleton } from "@/components/ui/States";
 import { NotFound } from "@/components/shell/DetailPage";
 import { BookSpace } from "@/components/storage/Storage";
@@ -29,7 +29,7 @@ export default function SpacePage({ params }: { params: Promise<{ id: string }> 
             // eslint-disable-next-line @next/next/no-img-element
             <img src={q.data.photo} alt={q.data.title} className="aspect-[2/1] w-full rounded-[24px] bg-sand object-cover" />
           ) : <span className="flex aspect-[3/1] w-full items-center justify-center rounded-[24px] bg-sand text-faint"><ImageOff size={40} aria-hidden /></span>}
-          <div className="flex flex-wrap gap-2"><Chip>{label(SPACE_TYPES, q.data.type, locale)}</Chip>{q.data.isDemo ? <DemoChip /> : null}</div>
+          <div className="flex flex-wrap gap-2"><Chip>{label(SPACE_TYPES, q.data.type, locale)}</Chip></div>
           <h1 className="text-[28px] font-extrabold leading-[34px] tracking-[-0.5px]">{q.data.title}</h1>
           <p className="flex items-center gap-1.5 text-[15px] text-muted">{q.data.host.name}{q.data.host.verified ? <BadgeCheck size={18} className="text-green" aria-label="Vérifié" /> : null}</p>
           <p className="flex items-center gap-1 text-[15px]"><MapPin size={16} aria-hidden />{q.data.commune}, {wilayaName(q.data.wilaya, locale)}</p>

@@ -70,7 +70,6 @@ export const SpaceHit = z.object({
   commune: z.string(),
   distanceKm: z.number().nullable(),
   geo: z.object({ lat: z.number(), lng: z.number() }).nullable(),
-  isDemo: z.boolean().optional(),
 });
 export type SpaceHit = z.infer<typeof SpaceHit>;
 
@@ -143,7 +142,7 @@ export type Order = z.infer<typeof Order>;
 
 export const SellerProduct = z.object({
   id: z.string(), sku: z.string(), name: z.string(), description: z.string(), brand: z.string(), categoryId: z.string(),
-  photo: z.string().nullable(), weightG: z.number(), contents: z.string(), unit: z.string(), status: z.string(), isDemo: z.boolean(),
+  photo: z.string().nullable(), weightG: z.number(), contents: z.string(), unit: z.string(), status: z.string(),
   stock: z.array(z.object({ locationId: z.string(), name: z.string(), kind: z.string(), wilaya: z.number(), commune: z.string(),
                             stockQty: z.number(), reservedQty: z.number(), lowStockAt: z.number() })),
 });

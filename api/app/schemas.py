@@ -108,7 +108,7 @@ def space_public(s: Space) -> dict:
         "host": {"id": s.host.id, "name": s.host.name, "verified": s.host.verification == "VERIFIED"},
         "type": s.type, "surfaceM2": s.surface_m2, "palletPositions": s.pallet_positions,
         "pricePerMonthDa": s.price_per_month_da, "services": list(s.services or []), "wilaya": s.wilaya,
-        "commune": s.commune, "minTermMonths": s.min_term_months, "distanceKm": None, "geo": point(s.wilaya, s.id), "isDemo": s.is_demo,
+        "commune": s.commune, "minTermMonths": s.min_term_months, "distanceKm": None, "geo": point(s.wilaya, s.id),
     }
 
 

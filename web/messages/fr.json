@@ -25,7 +25,6 @@
     "devClearMock": "Vider les données du mock",
     "switchArea": "Changer d'espace",
     "home": "Accueil",
-    "demo": "Démo",
     "all": "Tout",
     "delete": "Supprimer",
     "confirm": "Confirmer",
@@ -213,8 +212,8 @@
     "register": "Créer mon compte",
     "passwordTooShort": "8 caractères minimum.",
     "emailInvalid": "Email invalide.",
-    "demoTitle": "Comptes de démonstration",
-    "demoBody": "Mot de passe pour tous : {pw}",
+    "demoTitle": "Accès rapide",
+    "demoBody": "Mot de passe : {pw}",
     "useAccount": "Utiliser"
   },
   "guard": {

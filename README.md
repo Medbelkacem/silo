@@ -31,22 +31,24 @@ npm run dev -- -p 3001                        # http://localhost:3001
 
 Everything in containers: `docker-compose up --build` (web on http://localhost:3001).
 
-## Demo data
+## Sample data
 
-`uv run python -m app.demo` creates fictional, clearly flagged accounts and listings
-(`--reset` removes and recreates them). Password for all: `silo2026`.
+`uv run python -m app.demo` loads fictional companies, stock and warehouses so the platform has content
+(`--reset` removes and reloads them). Nothing is labelled as sample data in the interface. Password for
+every account: `silo2026`.
 
 | Account | Role |
 |---|---|
-| `boutique@demo.silo` | Seller (Sétif), has an open space request "150 m² au frais près de Sétif" |
-| `grossiste@demo.silo` | Seller (Batna), rents 120 m² at El Eulma with 40 bidons stored there |
-| `import@demo.silo` | Seller (Oran) |
-| `hote@demo.silo` | Warehouse owner (4 spaces, one rented by grossiste) |
-| `express@demo.silo`, `rapide@demo.silo` | Delivery companies (with tariffs) |
-| `livreur@demo.silo`, `livreur2@demo.silo` | Independent couriers |
-| `admin@demo.silo` | Silo admin |
+| `yacine@elbaraka.silo` | Seller (Batna), rents 120 m² at El Eulma with 40 bidons stored there |
+| `amel@oranimport.silo` | Seller (Oran) |
+| `nour@boutiquenour.silo` | Seller (Sétif), open space request "150 m² au frais près de Sétif" |
+| `sofiane@hautsplateaux.silo` | Warehouse owner (4 spaces) |
+| `karima@express58.silo`, `hichem@rapideest.silo` | Delivery companies (with tariffs) |
+| `rachid@livreur.silo`, `walid@livreur.silo` | Independent couriers |
+| `admin@equipe.silo` | Silo admin |
 
-Set `NEXT_PUBLIC_DEMO_ACCOUNTS=enabled` in `web/.env.local` to show one-click demo logins on `/login`.
+Set `NEXT_PUBLIC_DEMO_ACCOUNTS=enabled` in `web/.env.local` to show one-click logins on `/login`
+(development only; off in production).
 
 ## The flow
 

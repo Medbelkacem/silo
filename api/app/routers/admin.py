@@ -66,7 +66,7 @@ def audit(ctx: Auth):
 def listings(ctx: Auth):
     _admin(ctx)
     ss = ctx.db.scalars(select(Space).order_by(Space.created_at.desc()).limit(300)).all()
-    items = [{"id": s.id, "kind": "space", "title": s.title, "org": s.host.name, "status": s.status, "isDemo": s.is_demo} for s in ss]
+    items = [{"id": s.id, "kind": "space", "title": s.title, "org": s.host.name, "status": s.status} for s in ss]
     return {"items": items, "total": len(items)}
 
 

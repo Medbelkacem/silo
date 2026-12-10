@@ -9,7 +9,7 @@ import { useAction, useSession, useTyped } from "@/lib/api/hooks";
 import { SpaceDetail } from "@/lib/api/types";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Field, Input, Select } from "@/components/ui/Field";
-import { DemoChip, ErrorText, Money, Notice, StatusChip } from "@/components/ui/Bits";
+import { ErrorText, Money, Notice, StatusChip } from "@/components/ui/Bits";
 import { EmptyState, ErrorState, ListSkeleton, PageHeader } from "@/components/ui/States";
 import { BackLink } from "@/components/shell/DetailPage";
 import { SPACE_SERVICES, SPACE_TYPES, label } from "@/lib/ref/reference";
@@ -34,7 +34,7 @@ export function HostSpaces() {
           {q.data.items.map((s) => (
             <li key={s.id} className="flex flex-wrap items-center gap-3 border-b border-hairline-soft py-3.5">
               <div className="flex min-w-0 flex-1 flex-col gap-1">
-                <div className="flex flex-wrap gap-2"><StatusChip kind="product" status={s.status ?? "DRAFT"} />{s.isDemo ? <DemoChip /> : null}</div>
+                <div className="flex flex-wrap gap-2"><StatusChip kind="product" status={s.status ?? "DRAFT"} /></div>
                 <p className="text-[15px] font-bold">{s.title}</p>
                 <p className="text-sm text-muted">{label(SPACE_TYPES, s.type, locale)} · {s.commune}, {wilayaName(s.wilaya, locale)}</p>
               </div>

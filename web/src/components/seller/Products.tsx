@@ -11,7 +11,7 @@ import { SellerProduct } from "@/lib/api/types";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { Field, Input, Select } from "@/components/ui/Field";
-import { DemoChip, ErrorText, Rows, SectionTitle } from "@/components/ui/Bits";
+import { ErrorText, Rows, SectionTitle } from "@/components/ui/Bits";
 import { EmptyState, ErrorState, ListSkeleton, PageHeader } from "@/components/ui/States";
 import { BackLink, NotFound } from "@/components/shell/DetailPage";
 import { CATEGORIES, label } from "@/lib/ref/reference";
@@ -44,7 +44,7 @@ export function ProductsList() {
               <li key={p.id} className="border-b border-hairline-soft">
                 <Link href={`/s/products/${p.id}`} className="flex items-center gap-3 py-3.5 hover:bg-paper">
                   <div className="flex min-w-0 flex-1 flex-col gap-1">
-                    <div className="flex flex-wrap items-center gap-2">{p.isDemo ? <DemoChip /> : null}{p.stock.map((s) => <span key={s.locationId} className="text-xs text-muted">{s.name} · <span className="num">{s.stockQty - s.reservedQty}</span></span>)}</div>
+                    <div className="flex flex-wrap items-center gap-2">{p.stock.map((s) => <span key={s.locationId} className="text-xs text-muted">{s.name} · <span className="num">{s.stockQty - s.reservedQty}</span></span>)}</div>
                     <p className="truncate text-[15px] font-bold">{p.name}</p>
                     <p className="text-sm text-muted"><span className="num">{p.sku}</span> · {label(CATEGORIES, p.categoryId, locale)}</p>
                   </div>

@@ -1,7 +1,8 @@
-"""Demo data, on explicit request only:  uv run python -m app.demo [--reset]
+"""Sample data, on explicit request only:  uv run python -m app.demo [--reset]
 
-Everything created here is fictional and flagged (`is_demo` on listings, `@demo.silo`
-emails). `--reset` removes it. Password for every demo account: see DEMO_PASSWORD.
+Fictional companies, stock and warehouses so the platform can be shown with content. Nothing is
+labelled in the interface; the rows are tagged internally (`is_demo`, the account emails below) so
+`--reset` can remove and reload them. Password for every sample account: DEMO_PASSWORD.
 """
 
 import sys
@@ -33,16 +34,21 @@ from .models import (
 from .security import hash_password
 
 DEMO_PASSWORD = "silo2026"
-DOMAIN = "@demo.silo"
+LEGACY_DOMAIN = "@demo.silo"  # earlier sample accounts, removed by --reset
+EMAILS = {
+    "admin": "admin@equipe.silo", "grossiste": "yacine@elbaraka.silo", "import": "amel@oranimport.silo",
+    "boutique": "nour@boutiquenour.silo", "hote": "sofiane@hautsplateaux.silo", "express": "karima@express58.silo",
+    "rapide": "hichem@rapideest.silo", "livreur": "rachid@livreur.silo", "livreur2": "walid@livreur.silo",
+}
 SOUTH = {1, 8, 11, 30, 33, 37, 47, 49, 50, 52, 53, 54, 55, 56, 57, 58}
 
 ORGS = {
-    "grossiste": {"name": "Grossiste El Baraka (démo)", "wilaya": 5, "is_seller": True},
-    "import": {"name": "Oran Import Distribution (démo)", "wilaya": 31, "is_seller": True},
-    "boutique": {"name": "Boutique Nour (démo)", "wilaya": 19, "is_seller": True},
-    "hote": {"name": "Entrepôts Hauts Plateaux (démo)", "wilaya": 19, "is_host": True},
-    "express": {"name": "Express 58 (démo)", "wilaya": 16, "is_company": True},
-    "rapide": {"name": "Rapide Est (démo)", "wilaya": 25, "is_company": True},
+    "grossiste": {"name": "Grossiste El Baraka", "wilaya": 5, "is_seller": True},
+    "import": {"name": "Oran Import Distribution", "wilaya": 31, "is_seller": True},
+    "boutique": {"name": "Boutique Nour", "wilaya": 19, "is_seller": True},
+    "hote": {"name": "Entrepôts Hauts Plateaux", "wilaya": 19, "is_host": True},
+    "express": {"name": "Express 58", "wilaya": 16, "is_company": True},
+    "rapide": {"name": "Rapide Est", "wilaya": 25, "is_company": True},
 }
 
 USERS = [
@@ -65,37 +71,37 @@ LOCATIONS = {
 # (org, sku, name, category, unit, weight_g, contents, min_order, show_exact, stock, low, tiers, description)
 PRODUCTS = [
     ("grossiste", "HUI-5L", "Huile de table 5 L", "alimentation", "bidon", 4700, "Bidon PET 5 L", 6, False, 240, 30,
-     [(6, 1150), (24, 1090), (96, 1040)], "Huile végétale raffinée, carton de 4 bidons. Démo."),
+     [(6, 1150), (24, 1090), (96, 1040)], "Huile végétale raffinée, carton de 4 bidons."),
     ("grossiste", "SEM-25", "Semoule extra 25 kg", "alimentation", "sac", 25000, "Sac tissé 25 kg", 4, False, 80, 15,
-     [(4, 2650), (20, 2540)], "Semoule de blé dur, mouture extra. Démo."),
+     [(4, 2650), (20, 2540)], "Semoule de blé dur, mouture extra."),
     ("grossiste", "CAF-250", "Café moulu 250 g", "alimentation", "paquet", 260, "Paquet sous vide 250 g", 24, False, 600, 50,
-     [(24, 265), (120, 248)], "Café torréfié moulu, mélange arabica-robusta. Démo."),
+     [(24, 265), (120, 248)], "Café torréfié moulu, mélange arabica-robusta."),
     ("grossiste", "LAIT-500", "Lait en poudre 500 g", "alimentation", "boîte", 560, "Boîte métal 500 g", 12, False, 14, 24,
-     [(12, 690), (48, 655)], "Lait entier en poudre. Stock limité. Démo."),
+     [(12, 690), (48, 655)], "Lait entier en poudre. Stock limité."),
     ("grossiste", "DET-5K", "Détergent poudre 5 kg", "entretien", "seau", 5200, "Seau 5 kg", 4, True, 95, 20,
-     [(4, 1480), (16, 1390)], "Lessive poudre machine et main. Démo."),
+     [(4, 1480), (16, 1390)], "Lessive poudre machine et main."),
     ("grossiste", "COU-T4", "Couches bébé taille 4 (paquet de 44)", "parapharmacie", "paquet", 1900, "44 couches 9-14 kg", 6, False, 0, 20,
-     [(6, 1850)], "Rupture de stock pour montrer le cas. Démo."),
+     [(6, 1850)], "Couches ultra-absorbantes, paquet de 44."),
     ("import", "ECO-BT5", "Écouteurs Bluetooth 5.3", "telephonie", "pièce", 120, "Boîtier de charge, câble USB-C", 10, True, 350, 40,
-     [(10, 1350), (50, 1220), (200, 1120)], "Autonomie 6 h, boîtier 24 h. Démo."),
+     [(10, 1350), (50, 1220), (200, 1120)], "Autonomie 6 h, boîtier 24 h."),
     ("import", "CHG-25W", "Chargeur rapide USB-C 25 W", "telephonie", "pièce", 90, "Chargeur secteur, sans câble", 20, False, 500, 50,
-     [(20, 780), (100, 720)], "Charge rapide PD 25 W. Démo."),
+     [(20, 780), (100, 720)], "Charge rapide PD 25 W."),
     ("import", "VEN-40", "Ventilateur sur pied 40 cm", "electromenager", "pièce", 4300, "3 vitesses, oscillant", 2, False, 12, 20,
-     [(2, 5900), (10, 5600)], "Ventilateur 45 W, hauteur réglable. Démo."),
+     [(2, 5900), (10, 5600)], "Ventilateur 45 W, hauteur réglable."),
     ("import", "FLM-50", "Film étirable 50 cm × 300 m", "emballage", "rouleau", 2300, "Rouleau manuel 23 µm", 6, False, 180, 30,
-     [(6, 1450), (36, 1350)], "Film de palettisation transparent. Démo."),
+     [(6, 1450), (36, 1350)], "Film de palettisation transparent."),
     ("import", "CRT-604", "Carton double cannelure 60×40×40", "emballage", "pièce", 900, "Livré à plat", 50, False, 2000, 200,
-     [(50, 175), (500, 150)], "Carton de déménagement et d'expédition. Démo."),
+     [(50, 175), (500, 150)], "Carton de déménagement et d'expédition."),
 ]
 
 SPACES = [
-    ("Entrepôt sec 400 m² à El Eulma", "Hangar fermé, quai de chargement, chariot élévateur disponible. Démo.", 19, "El Eulma",
+    ("Entrepôt sec 400 m² à El Eulma", "Hangar fermé, quai de chargement, chariot élévateur disponible.", 19, "El Eulma",
      "AMBIENT", 400, 180, 180000, ["RECEPTION", "PICKING", "CCTV"], 3),
-    ("Chambre froide 60 palettes à Rouiba", "Froid positif 2 à 6 °C, accès poids lourds. Démo.", 16, "Rouiba",
+    ("Chambre froide 60 palettes à Rouiba", "Froid positif 2 à 6 °C, accès poids lourds.", 16, "Rouiba",
      "CHILLED", 220, 60, 240000, ["RECEPTION", "CCTV", "ACCESS_24_7"], 6),
-    ("Box sécurisé 40 m² à Bir El Djir", "Box individuel fermé, idéal e-commerce. Démo.", 31, "Bir El Djir",
+    ("Box sécurisé 40 m² à Bir El Djir", "Box individuel fermé, idéal e-commerce.", 31, "Bir El Djir",
      "SECURE", 40, 12, 38000, ["RECEPTION", "PICKING", "DELIVERY"], 1),
-    ("Cour extérieure clôturée 1 000 m² à Sétif", "Pour matériaux et palettes filmées. Démo.", 19, "Sétif",
+    ("Cour extérieure clôturée 1 000 m² à Sétif", "Pour matériaux et palettes filmées.", 19, "Sétif",
      "OUTDOOR", 1000, None, 90000, ["CCTV"], 12),
 ]
 
@@ -124,8 +130,8 @@ def _storage_and_requests(db, orgs, locs) -> None:
     db.add(loc)
     db.flush()
     b = Booking(space_id=space.id, merchant_org_id=orgs["grossiste"].id, surface_m2=120, start_date=start, months=3, price_da=54000,
-                status="ACTIVE", location_id=loc.id, message="Stock avancé pour l'Est (démo)",
-                agreement=f"Accord de stockage (démo) : {space.title}, 120 m², 3 mois, 54000 DA par mois.")
+                status="ACTIVE", location_id=loc.id, message="Stock avancé pour l'Est",
+                agreement=f"Accord de stockage entre {orgs['hote'].name} (hôte) et {orgs['grossiste'].name} (marchand). Espace : {space.title}. Volume : 120 m². 3 mois. Loyer : 54000 DA par mois.")
     db.add(b)
     db.flush()
     oil = db.scalar(select(Product).where(Product.seller_org_id == orgs["grossiste"].id, Product.sku == "HUI-5L"))
@@ -137,19 +143,20 @@ def _storage_and_requests(db, orgs, locs) -> None:
     for i in range(3):
         m = start.month - 1 + i
         db.add(SettlementLine(booking_id=b.id, party_org_id=orgs["hote"].id, payer_org_id=orgs["grossiste"].id, kind="HOST_FEE",
-                              amount_da=54000, due_date=date(start.year + m // 12, m % 12 + 1, 1), note=f"Loyer mois {i + 1}/3 (démo)"))
+                              amount_da=54000, due_date=date(start.year + m // 12, m % 12 + 1, 1), note=f"Loyer mois {i + 1}/3"))
     r = Request(kind="SPACE", buyer_org_id=orgs["boutique"].id, title="Cherche 150 m² au frais près de Sétif", wilaya=19, surface_m2=150,
                 space_type="CHILLED", budget_da=120000, needed_by=date.today() + timedelta(days=21),
-                description="Produits laitiers, entrée de stock dans 3 semaines. Démo.")
+                description="Produits laitiers, entrée de stock dans 3 semaines.")
     db.add(r)
     db.flush()
     db.add(RequestMatch(request_id=r.id, org_id=orgs["hote"].id))
-    boutique_user = db.scalar(select(User).where(User.email == f"boutique{DOMAIN}"))
+    boutique_user = db.scalar(select(User).where(User.email == EMAILS["boutique"]))
     db.add(SavedSearch(user_id=boutique_user.id, kind="spaces", query="froid", filters={}, alert=True))
 
 
 def reset(db) -> None:
-    demo_users = db.scalars(select(User).where(User.email.like(f"%{DOMAIN}"))).all()
+    sample = User.email.in_(list(EMAILS.values())) | User.email.like(f"%{LEGACY_DOMAIN}")
+    demo_users = db.scalars(select(User).where(sample)).all()
     org_ids = {m.org_id for u in demo_users for m in db.scalars(select(Membership).where(Membership.user_id == u.id))}
     if not org_ids and not demo_users:
         return
@@ -184,14 +191,14 @@ def reset(db) -> None:
     from .models import SavedSearch as _SS
     db.execute(delete(Notification).where(Notification.user_id.in_([u.id for u in demo_users])))
     db.execute(delete(_SS).where(_SS.user_id.in_([u.id for u in demo_users])))
-    db.execute(delete(User).where(User.email.like(f"%{DOMAIN}")))
+    db.execute(delete(User).where(sample))
     db.execute(delete(Organization).where(Organization.id.in_(org_ids)))
     db.commit()
 
 
 def seed(db) -> None:
-    if db.scalar(select(User).where(User.email == f"admin{DOMAIN}")):
-        print("Demo data already present (use --reset to recreate).")
+    if db.scalar(select(User).where(User.email == EMAILS["admin"])):
+        print("Sample data already present (use --reset to recreate).")
         return
     orgs = {k: Organization(verification="VERIFIED", **v) for k, v in ORGS.items()}
     for o in orgs.values():
@@ -200,7 +207,7 @@ def seed(db) -> None:
     db.flush()
     pw = hash_password(DEMO_PASSWORD)
     for key, name, org_key, role, admin in USERS:
-        u = User(email=f"{key}{DOMAIN}", password_hash=pw, name=name, is_admin=admin, is_courier=role == "COURIER")
+        u = User(email=EMAILS[key], password_hash=pw, name=name, is_admin=admin, is_courier=role == "COURIER")
         db.add(u)
         db.flush()
         if org_key:
@@ -227,9 +234,9 @@ def seed(db) -> None:
     _storage_and_requests(db, orgs, locs)
     record(db, "demo", "seed", "DEMO_SEEDED", None)
     db.commit()
-    print(f"Demo data created. Accounts: <role>{DOMAIN}, password: {DEMO_PASSWORD}")
+    print(f"Sample data created. Password for every account: {DEMO_PASSWORD}")
     for key, *_ in USERS:
-        print(f"  {key}{DOMAIN}")
+        print(f"  {key:10} {EMAILS[key]}")
 
 
 if __name__ == "__main__":
@@ -237,5 +244,5 @@ if __name__ == "__main__":
         db.execute(text("SELECT 1"))
         if "--reset" in sys.argv:
             reset(db)
-            print("Demo data removed.")
+            print("Sample data removed.")
         seed(db)

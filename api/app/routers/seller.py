@@ -21,7 +21,7 @@ def product_out(db, p: Product) -> dict:
     return {
         "id": p.id, "sku": p.sku, "name": p.name, "description": p.description, "brand": p.brand,
         "categoryId": p.category_id, "photo": p.photo_url, "weightG": p.weight_g, "contents": p.contents, "unit": p.unit,
-        "status": p.status, "isDemo": p.is_demo,
+        "status": p.status,
         "stock": [{"locationId": l.location_id, "name": l.location.name, "kind": l.location.kind, "wilaya": l.location.wilaya,
                    "commune": l.location.commune, "stockQty": l.stock_qty, "reservedQty": l.reserved_qty, "lowStockAt": l.low_stock_at}
                   for l in levels],

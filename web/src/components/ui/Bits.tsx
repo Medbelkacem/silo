@@ -24,11 +24,6 @@ export function StatusChip({ kind, status }: { kind: "order" | "parcel" | "produ
   return <Chip tone={tone ?? "neutral"}>{t.has(status) ? t(status) : status}</Chip>;
 }
 
-export function DemoChip() {
-  const t = useTranslations("common");
-  return <Chip tone="pending">{t("demo")}</Chip>;
-}
-
 export function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-3 pb-2">

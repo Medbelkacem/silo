@@ -3,7 +3,6 @@ import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { BadgeCheck, ImageOff, MapPin } from "lucide-react";
 import { Chip } from "@/components/ui/Chip";
-import { DemoChip } from "@/components/ui/Bits";
 import type { SpaceHit } from "@/lib/api/types";
 import { formatDA } from "@/lib/format";
 import { SPACE_SERVICES, SPACE_TYPES, label } from "@/lib/ref/reference";
@@ -31,7 +30,7 @@ export function SpaceRow({ s }: { s: SpaceHit }) {
           {s.host.verified ? <BadgeCheck size={16} className="text-green" aria-label="Vérifié" /> : null}
         </p>
         <div className="mt-1 flex flex-wrap items-center gap-2">
-          {s.isDemo ? <DemoChip /> : null}
+          
           <Chip>{label(SPACE_TYPES, s.type, locale)}</Chip>
           {s.surfaceM2 != null ? <span className="num text-sm">{s.surfaceM2} m²</span> : null}
           {s.palletPositions != null ? <span className="num text-sm">{s.palletPositions} pal.</span> : null}

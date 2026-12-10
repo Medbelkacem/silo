@@ -118,3 +118,7 @@ These override parts of the original brief:
     commune and the parcel's QR label, not the customer's name, phone or address.
 36. **Verification** is required only to publish spaces (owners) and to be offered as a delivery company.
     Sellers need no verification: their stock is private.
+37. **Sample data, not a demo:** the platform presents itself as the real product. Sample companies,
+    stock and warehouses carry no visible label (no "Démo" badge, no "(démo)" in names, ordinary
+    emails). They are tagged only in the database (`is_demo`, the fixed sample emails) so
+    `python -m app.demo --reset` can remove and reload them. The one-click login list is off in production.
