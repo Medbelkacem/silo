@@ -14,6 +14,7 @@ import { ErrorText, Money, Notice, Rows, SectionTitle, StatusChip, fmtDate } fro
 import { ErrorState, ListSkeleton, PageHeader } from "@/components/ui/States";
 import { BackLink, NotFound } from "@/components/shell/DetailPage";
 import { wilayaName } from "@/lib/ref/wilayas";
+import { DisputeBox, RateBox } from "@/components/records/Records";
 import { formatPhone } from "@/lib/format";
 
 export type Viewer = "buyer" | "seller" | "company";
@@ -120,6 +121,9 @@ export function OrderView({ viewer, api, back }: { viewer: Viewer; api: string; 
             ["Date", fmtDate(o.createdAt, locale)],
           ]} />
           {o.rejectReason ? <Notice>{o.rejectReason}</Notice> : null}
+          {o.status === "COMPLETED" && viewer === "buyer" ? <RateBox orderId={o.id} targets={[o.seller, o.company]} /> : null}
+          {o.status === "COMPLETED" && viewer === "seller" ? <RateBox orderId={o.id} targets={[o.buyer]} /> : null}
+          {["CONFIRMED", "IN_DELIVERY", "COMPLETED", "RETURNED"].includes(o.status) ? <DisputeBox orderId={o.id} /> : null}
         </div>
 
         <aside className="flex flex-col gap-5 self-start">

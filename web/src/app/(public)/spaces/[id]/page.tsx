@@ -6,9 +6,10 @@ import { ApiError } from "@/lib/api/client";
 import { useTyped } from "@/lib/api/hooks";
 import { SpaceDetail } from "@/lib/api/types";
 import { Chip } from "@/components/ui/Chip";
-import { DemoChip, Money, Notice, Rows } from "@/components/ui/Bits";
+import { DemoChip, Money, Rows } from "@/components/ui/Bits";
 import { ErrorState, ListSkeleton } from "@/components/ui/States";
 import { NotFound } from "@/components/shell/DetailPage";
+import { BookSpace } from "@/components/storage/Storage";
 import { SPACE_SERVICES, SPACE_TYPES, label } from "@/lib/ref/reference";
 import { wilayaName } from "@/lib/ref/wilayas";
 
@@ -40,7 +41,7 @@ export default function SpacePage({ params }: { params: Promise<{ id: string }> 
             [t("minTerm"), t("months", { n: q.data.minTermMonths })],
             [t("services"), q.data.services.map((s) => label(SPACE_SERVICES, s, locale)).join(" · ") || "—"],
           ]} />
-          <Notice tone="transit">{t("bookingSoon")}</Notice>
+          <BookSpace space={q.data} />
         </>
       )}
     </main>

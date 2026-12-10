@@ -1,7 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import {
-  Banknote, Boxes, ClipboardList, FolderTree, Home, Package, ScanLine, ScrollText, Search, ShieldCheck, Store, Tag, Truck,
-  Users, Warehouse,
+  ArrowLeftRight, Banknote, Bookmark, Boxes, CalendarCheck, ClipboardList, Flag, FolderTree, Home, Inbox, Megaphone, Package, Scale,
+  ScanLine, ScrollText, Send, ShieldCheck, Store, Tag, Truck, Users, Wallet, Warehouse,
 } from "lucide-react";
 import type { Session } from "@/lib/api/types";
 
@@ -12,26 +12,42 @@ export const AREA_ORDER: Area[] = ["b", "s", "h", "c", "k", "a"];
 
 export const NAV: Record<Area, NavItem[]> = {
   b: [
-    { id: "b.home", href: "/b", icon: Search, primary: true },
+    { id: "b.home", href: "/b", icon: Home, primary: true },
     { id: "b.orders", href: "/b/orders", icon: Package, primary: true },
-    { id: "b.customers", href: "/b/customers", icon: Users, primary: true },
+    { id: "b.requests", href: "/b/requests", icon: Megaphone, primary: true },
+    { id: "b.bookings", href: "/b/bookings", icon: Warehouse, primary: true },
+    { id: "b.customers", href: "/b/customers", icon: Users },
+    { id: "b.saved", href: "/b/saved", icon: Bookmark },
+    { id: "b.settlements", href: "/b/settlements", icon: Wallet },
   ],
   s: [
     { id: "s.home", href: "/s", icon: Home, primary: true },
     { id: "s.products", href: "/s/products", icon: Boxes, primary: true },
     { id: "s.orders", href: "/s/orders", icon: Package, primary: true },
-    { id: "s.profile", href: "/s/profile", icon: Store, primary: true },
+    { id: "s.requests", href: "/s/requests", icon: Inbox, primary: true },
+    { id: "s.offers", href: "/s/offers", icon: Send },
+    { id: "s.bookings", href: "/s/bookings", icon: Warehouse },
+    { id: "s.transfers", href: "/s/transfers", icon: ArrowLeftRight },
+    { id: "s.settlements", href: "/s/settlements", icon: Wallet },
+    { id: "s.profile", href: "/s/profile", icon: Store },
   ],
   h: [
     { id: "h.home", href: "/h", icon: Home, primary: true },
     { id: "h.spaces", href: "/h/spaces", icon: Warehouse, primary: true },
-    { id: "h.profile", href: "/h/profile", icon: Store, primary: true },
+    { id: "h.bookings", href: "/h/bookings", icon: CalendarCheck, primary: true },
+    { id: "h.transfers", href: "/h/transfers", icon: ArrowLeftRight, primary: true },
+    { id: "h.orders", href: "/h/orders", icon: ClipboardList },
+    { id: "h.requests", href: "/h/requests", icon: Inbox },
+    { id: "h.offers", href: "/h/offers", icon: Send },
+    { id: "h.settlements", href: "/h/settlements", icon: Wallet },
+    { id: "h.profile", href: "/h/profile", icon: Store },
   ],
   c: [
     { id: "c.home", href: "/c", icon: Truck, primary: true },
     { id: "c.couriers", href: "/c/couriers", icon: Users, primary: true },
     { id: "c.tariffs", href: "/c/tariffs", icon: Tag, primary: true },
     { id: "c.cash", href: "/c/cash", icon: Banknote, primary: true },
+    { id: "c.settlements", href: "/c/settlements", icon: Wallet },
     { id: "c.profile", href: "/c/profile", icon: Store },
   ],
   k: [
@@ -41,9 +57,11 @@ export const NAV: Record<Area, NavItem[]> = {
   ],
   a: [
     { id: "a.home", href: "/a", icon: ShieldCheck, primary: true },
+    { id: "a.listings", href: "/a/listings", icon: Flag, primary: true },
+    { id: "a.disputes", href: "/a/disputes", icon: Scale, primary: true },
     { id: "a.users", href: "/a/users", icon: Users, primary: true },
-    { id: "a.audit", href: "/a/audit", icon: ScrollText, primary: true },
-    { id: "a.categories", href: "/a/categories", icon: FolderTree, primary: true },
+    { id: "a.categories", href: "/a/categories", icon: FolderTree },
+    { id: "a.audit", href: "/a/audit", icon: ScrollText },
   ],
 };
 

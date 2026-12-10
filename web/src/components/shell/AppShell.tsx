@@ -14,6 +14,7 @@ import { useSession, useLogout } from "@/lib/api/hooks";
 import { NAV, areasOf, hasArea, type Area } from "@/lib/nav";
 import { AreaGuard } from "./AreaGuard";
 import { BottomTabs } from "./BottomTabs";
+import { NotificationsBell } from "@/components/records/Records";
 import { LocaleSwitch } from "./LocaleSwitch";
 
 function isActive(pathname: string, href: string, area: Area) {
@@ -61,7 +62,7 @@ export function AppShell({ area, children }: { area: Area; children: ReactNode }
     <div className="flex min-h-dvh flex-col nav:flex-row">
       {/* Desktop sidebar */}
       <aside className="sticky top-0 hidden h-dvh w-[232px] flex-none flex-col gap-1 border-e border-hairline px-4 py-6 nav:flex">
-        <Link href="/" className="px-2.5 pb-2"><Logo size={36} /></Link>
+        <div className="flex items-center justify-between pb-2 ps-2.5"><Link href="/"><Logo size={36} /></Link>{session.data ? <NotificationsBell /> : null}</div>
         {areas.length > 1 ? (
           <div className="px-1 pb-4">
             <label htmlFor="area-switch" className="sr-only">{t("common.switchArea")}</label>
@@ -106,9 +107,12 @@ export function AppShell({ area, children }: { area: Area; children: ReactNode }
           <LogoMark size={28} />
           <span className="text-sm font-bold text-muted">{t(`areas.${area}`)}</span>
         </Link>
-        <button type="button" onClick={() => setMoreOpen(true)} aria-label={t("common.menu")} className="inline-flex size-11 items-center justify-center rounded-full hover:bg-sand">
-          <Menu size={22} strokeWidth={2.2} />
-        </button>
+        <div className="flex items-center">
+          {session.data ? <NotificationsBell /> : null}
+          <button type="button" onClick={() => setMoreOpen(true)} aria-label={t("common.menu")} className="inline-flex size-11 items-center justify-center rounded-full hover:bg-sand">
+            <Menu size={22} strokeWidth={2.2} />
+          </button>
+        </div>
       </header>
 
       <main className="mx-auto w-full max-w-[1180px] flex-1 px-4 pb-[calc(96px+env(safe-area-inset-bottom))] pt-5 md:px-6 md:pt-6 nav:px-8 nav:pb-10 nav:pt-7">

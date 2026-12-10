@@ -66,13 +66,13 @@ function Alert({ children, href, cta }: { children: ReactNode; href: string; cta
 }
 
 const N = z.number();
-const BuyerD = z.object({ openOrders: N, toConfirm: N, completedMonth: N, spentDa: N, marginDa: N, customers: N });
-const SellerD = z.object({ toConfirm: N, inDelivery: N, completedMonth: N, revenueMonthDa: N, returnsPending: N, published: N, drafts: N,
+const BuyerD = z.object({ openOrders: N, toConfirm: N, completedMonth: N, spentDa: N, marginDa: N, customers: N, openRequests: N, offersToReview: N, bookings: N, toReceiveDa: N });
+const SellerD = z.object({ toConfirm: N, inDelivery: N, completedMonth: N, revenueMonthDa: N, returnsPending: N, published: N, drafts: N, incomingRequests: N, offersSent: N, toReceiveDa: N,
   lowStock: z.array(z.object({ id: z.string(), name: z.string(), unit: z.string(), available: N })) });
-const HostD = z.object({ published: N, drafts: N, surfaceM2: N, pallets: N, listedMonthlyDa: N });
+const HostD = z.object({ published: N, drafts: N, surfaceM2: N, pallets: N, listedMonthlyDa: N, bookingsToReview: N, activeBookings: N, transfersIncoming: N, usedM2: N, feesDueDa: N, incomingRequests: N });
 const CompanyD = z.object({ toAssign: N, inProgress: N, deliveredToday: N, returns: N, cashPendingDa: N, feesMonthDa: N, tariffs: N, lockedCodes: N });
 export const CourierD = z.object({ offers: N, toPickUp: N, toDeliver: N, deliveredTotal: N, deliveredToday: N, earningsMonthDa: N, cashToHandDa: N });
-const AdminD = z.object({ users: N, orgs: N, pending: N, products: N, spaces: N, ordersMonth: N, deliveredMonth: N, gmvMonthDa: N });
+const AdminD = z.object({ users: N, orgs: N, pending: N, products: N, spaces: N, ordersMonth: N, deliveredMonth: N, gmvMonthDa: N, openDisputes: N, openRequests: N, activeBookings: N });
 
 const money = (n: number) => <Money da={n} className="font-extrabold" />;
 
@@ -90,8 +90,10 @@ export function BuyerDashboard() {
           { label: t("spent"), value: money(q.data.spentDa) },
           { label: t("margin"), value: money(q.data.marginDa), tone: "green" },
           { label: t("customers"), value: q.data.customers, href: "/b/customers" },
+          { label: t("offersToReview"), value: q.data.offersToReview, tone: q.data.offersToReview ? "amber" : undefined, href: "/b/requests" },
         ]} />
       )}
+      {q.data?.offersToReview ? <Alert href="/b/requests" cta={t("open")}>{t("offersAlert", { n: q.data.offersToReview })}</Alert> : null}
       <SearchBar />
       <section>
         <SectionTitle action={<Link href="/b/orders" className="text-sm font-bold text-green">{t("seeAll")}</Link>}>{t("recentOrders")}</SectionTitle>
@@ -118,6 +120,8 @@ export function SellerDashboard() {
             { label: t("published"), value: q.data.published, href: "/s/products" },
             { label: t("returnsPending"), value: q.data.returnsPending, tone: q.data.returnsPending ? "error" : undefined, href: "/s/orders" },
           ]} />
+          {q.data.incomingRequests ? <Alert href="/s/requests" cta={t("open")}>{t("requestsAlert", { n: q.data.incomingRequests })}</Alert> : null}
+          {q.data.toReceiveDa ? <p className="text-sm text-muted">{t("toReceive")} : <Money da={q.data.toReceiveDa} className="text-ink" /> · <Link href="/s/settlements" className="font-bold text-green">{t("seeAll")}</Link></p> : null}
           {q.data.returnsPending ? <Alert href="/s/orders" cta={t("open")}>{t("returnsAlert", { n: q.data.returnsPending })}</Alert> : null}
         </>
       )}
@@ -159,11 +163,15 @@ export function HostDashboard() {
           { label: t("drafts"), value: q.data.drafts, href: "/h/spaces" },
           { label: t("surface"), value: <>{q.data.surfaceM2} m²</> },
           { label: t("pallets"), value: q.data.pallets },
-          { label: t("listedMonthly"), value: money(q.data.listedMonthlyDa) },
+          { label: t("bookingsToReview"), value: q.data.bookingsToReview, tone: q.data.bookingsToReview ? "amber" : undefined, href: "/h/bookings" },
+          { label: t("activeBookings"), value: q.data.activeBookings, href: "/h/bookings" },
+          { label: t("usedM2"), value: <>{q.data.usedM2} m²</> },
+          { label: t("transfersIncoming"), value: q.data.transfersIncoming, tone: q.data.transfersIncoming ? "amber" : undefined, href: "/h/transfers" },
+          { label: t("feesDue"), value: money(q.data.feesDueDa), href: "/h/settlements" },
         ]} />
       )}
+      {q.data?.incomingRequests ? <Alert href="/h/requests" cta={t("open")}>{t("requestsAlert", { n: q.data.incomingRequests })}</Alert> : null}
       {q.data && q.data.published === 0 ? <Checklist kind="host" embedded /> : <VerificationBox />}
-      <p className="text-sm text-muted">{t("hostNote")}</p>
     </div>
   );
 }
@@ -222,6 +230,9 @@ export function AdminStats() {
       { label: t("listings"), value: d.products + d.spaces },
       { label: t("ordersMonth"), value: d.ordersMonth },
       { label: t("gmvMonth"), value: money(d.gmvMonthDa), tone: "green" },
+      { label: t("openDisputes"), value: d.openDisputes, tone: d.openDisputes ? "error" : undefined, href: "/a/disputes" },
+      { label: t("openRequestsAll"), value: d.openRequests },
+      { label: t("activeBookings"), value: d.activeBookings },
     ]} />
   );
 }

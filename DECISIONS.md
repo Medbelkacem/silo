@@ -29,9 +29,10 @@ Simplest-option choices made where the brief was open. Newest at the bottom.
 
 These override parts of the original brief:
 
-9. **Scope:** search (products and spaces) → order → delivery, end to end on a real backend
-   (FastAPI + PostgreSQL). Requests/offers, space bookings, stock transfers and settlements are
-   deferred. Space search and listing work; booking shows "bientôt".
+9. **Scope:** the whole brief runs on the real backend (FastAPI + PostgreSQL): search, orders,
+   delivery, requests/offers, space bookings, stock transfers, settlements, disputes, ratings,
+   notifications, saved searches, admin moderation. Not done: SMS provider, push notifications,
+   map view, PostGIS distance, Arabic/Latin synonym dictionary, courier offline action queue.
 10. **Demo data is allowed**, but only on explicit command (`uv run python -m app.demo`), always
     flagged (`is_demo`, a "Démo" chip in the UI, `(démo)` in names, `@demo.silo` emails) and
     removable with `--reset`. Migrations and tests never seed anything.
@@ -57,3 +58,17 @@ These override parts of the original brief:
 19. **PWA:** hand-written manifest + service worker (offline shell, cache-first static assets,
     network-first pages, API never cached) instead of Serwist, which targets webpack while this
     app builds with Turbopack. Courier offline action queue (Dexie) is deferred.
+20. **Who books space:** any buyer or seller account can book; only a seller can transfer stock into a
+    booked space (it must own the products). The merchant transports the goods (no delivery job for
+    transfers in v1); the source stock drops when the transfer is marked shipped, and the host's
+    counted quantities are added at the space. Differences are recorded as an event.
+21. **Booking price:** pro rata of the listed monthly price on the share requested (m² or pallets).
+    Monthly HOST_FEE settlement lines are created when the first goods are received (booking ACTIVE).
+22. **Settlement lines** after delivery: the delivery company holds the cash, so it owes the seller the
+    wholesale total and (drop-shipping) the buyer's margin; its own fee line is marked paid when it
+    marks the cash received. A collection gap lands on the margin line with its reason.
+23. **Accepting a product offer** places an order at the offered price straight away (delivery company
+    and destination chosen in the same form). Accepting a space offer creates a booking request at the
+    offered monthly price, which the host still confirms (capacity check).
+24. **Request matching** ranks verified providers by words of the title found in a product name, then
+    category, then same wilaya; at most 20. Spaces: same type, same wilaya first.

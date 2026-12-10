@@ -14,6 +14,7 @@ import { Field, Input, Select } from "@/components/ui/Field";
 import { DemoChip, ErrorText, Money, Rows, SectionTitle } from "@/components/ui/Bits";
 import { ErrorState, ListSkeleton } from "@/components/ui/States";
 import { NotFound } from "@/components/shell/DetailPage";
+import { Stars } from "@/components/records/Records";
 import { formatDA, normalizePhone } from "@/lib/format";
 import { AVAILABILITY_BANDS, CATEGORIES, label } from "@/lib/ref/reference";
 import { WILAYAS, wilayaName } from "@/lib/ref/wilayas";
@@ -46,6 +47,7 @@ export function ProductView({ id }: { id: string }) {
             <p className="flex items-center gap-1.5 text-[15px] text-muted">
               {p.seller.name}
               {p.seller.verified ? <BadgeCheck size={18} className="text-green" aria-label="Vérifié" /> : null}
+              {p.seller.rating?.average != null ? <span className="flex items-center gap-1"><Stars value={Math.round(p.seller.rating.average)} size={16} /><span className="num text-sm">{p.seller.rating.average} ({p.seller.rating.count})</span></span> : null}
             </p>
             <div className="flex flex-wrap items-center gap-2">
               <Chip tone={bandTone[p.band]}>{p.exactStock != null ? <span className="num">{p.exactStock} {p.unit}</span> : label(AVAILABILITY_BANDS, p.band, locale)}</Chip>

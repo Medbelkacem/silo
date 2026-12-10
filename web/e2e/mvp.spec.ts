@@ -109,5 +109,5 @@ test("seller lists, buyer orders for a customer, independent courier delivers wi
   await buyer.goto("/b");
   await expect(buyer.getByText("marge revendeur")).toBeVisible();
   await buyer.goto(orderUrl);
-  await expect(buyer.getByText("Livrée").first()).toBeVisible();
+  await expect(buyer.locator("main").getByText("Livrée", { exact: true }).first()).toBeVisible();
 });

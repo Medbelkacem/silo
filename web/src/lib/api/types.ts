@@ -62,7 +62,7 @@ export const ProductHit = z.object({
   id: z.string(),
   name: z.string(),
   photo: z.string().nullable(),
-  seller: z.object({ id: z.string(), name: z.string(), verified: z.boolean() }),
+  seller: z.object({ id: z.string(), name: z.string(), verified: z.boolean(), rating: z.object({ count: z.number(), average: z.number().nullable() }).nullable().optional() }),
   categoryId: z.string(),
   tiers: z.array(PriceTier),
   minOrderQty: z.number().int().positive(),

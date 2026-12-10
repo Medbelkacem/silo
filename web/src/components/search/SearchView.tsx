@@ -13,6 +13,7 @@ import { Sheet } from "@/components/ui/Sheet";
 import { SearchBar, type SearchTab } from "./SearchBar";
 import { ProductFiltersForm, SpaceFiltersForm, type FilterValues } from "./Filters";
 import { ProductRow, SpaceRow } from "./Results";
+import { SaveSearchButton } from "@/components/records/Records";
 
 const PRODUCT_KEYS = ["wilaya", "category", "priceMin", "priceMax", "minOrderMax", "band", "verified", "sort"];
 const SPACE_KEYS = ["wilaya", "commune", "surfaceMin", "palletsMin", "type", "priceMax", "services", "minTermMax", "availableBy", "sort"];
@@ -67,7 +68,10 @@ export function SearchView({ basePath }: { basePath?: string }) {
         </aside>
         <section className="flex min-w-0 flex-1 flex-col gap-3" aria-live="polite">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline pb-3">
-            <p className="text-sm font-bold text-muted">{query.data ? t("results", { count: query.data.total }) : " "}</p>
+            <div className="flex flex-wrap items-center gap-3">
+              <p className="text-sm font-bold text-muted">{query.data ? t("results", { count: query.data.total }) : "\u00A0"}</p>
+              {q || activeFilters ? <SaveSearchButton key={tab + q + JSON.stringify(values)} kind={tab} query={q} filters={Object.fromEntries(Object.entries(values).filter(([k]) => k !== "sort"))} /> : null}
+            </div>
             <div className="flex items-center gap-2">
               <Button size="sm" variant="secondary" className="desk:hidden" onClick={() => setSheet(true)}>
                 <SlidersHorizontal size={16} strokeWidth={2.2} aria-hidden /> {t("filters")}{activeFilters ? <span className="num">· {activeFilters}</span> : null}
@@ -89,7 +93,10 @@ export function SearchView({ basePath }: { basePath?: string }) {
               <div className="flex flex-col items-start gap-3 py-6">
                 <p className="text-lg font-extrabold">{tab === "products" ? t("emptyProductsTitle") : t("emptySpacesTitle")}</p>
                 <p className="max-w-[52ch] text-[15px] leading-6 text-muted">{tab === "products" ? t("emptyProductsBody") : t("emptySpacesBody")}</p>
-                <ButtonLink href={`/search?tab=${tab}`} variant="strong">{t("seeAll")}</ButtonLink>
+                <div className="flex flex-wrap gap-2">
+                  <ButtonLink href={`/b/requests/new?${new URLSearchParams({ kind: tab === "products" ? "product" : "space", q, ...(values.wilaya ? { wilaya: values.wilaya } : {}), ...(values.category ? { category: values.category } : {}) })}`} variant="strong">{t("postRequest")}</ButtonLink>
+                  <ButtonLink href={`/search?tab=${tab}`} variant="secondary">{t("seeAll")}</ButtonLink>
+                </div>
               </div>
             )
           ) : (

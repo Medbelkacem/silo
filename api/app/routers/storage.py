@@ -53,7 +53,7 @@ def booking_out(b: Booking, *, viewer: str) -> dict:
         "priceDa": b.price_da, "totalDa": b.price_da * b.months, "message": b.message, "agreement": b.agreement,
         "locationId": b.location_id,
         "space": {"id": s.id, "title": s.title, "type": s.type, "wilaya": s.wilaya, "commune": s.commune,
-                  "address": s.address if show_address else None, "host": s.host.name},
+                  "address": s.address if show_address else None, "host": s.host.name, "hostId": s.host_org_id},
         "merchant": {"id": b.merchant.id, "name": b.merchant.name},
     }
 
