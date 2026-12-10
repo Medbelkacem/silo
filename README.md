@@ -67,7 +67,7 @@ Set `NEXT_PUBLIC_DEMO_ACCOUNTS=enabled` in `web/.env.local` to show one-click lo
 5. **Money (record only):** the company marks the cash received; it owes the seller the price collected
    and keeps its fee; disputes freeze lines until an admin resolves; ratings after completion.
 
-Also: FR/AR (RTL), synonyms and distance in search, map view, SMS outbox (`/a/sms`), notifications,
+Also: French, Arabic (RTL) and English, synonyms and distance in search, map view, SMS outbox (`/a/sms`), notifications,
 saved searches with alerts, admin moderation. Every change is an append-only event (`/a/audit`).
 
 ## Tests

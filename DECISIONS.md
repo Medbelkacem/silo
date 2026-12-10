@@ -122,3 +122,8 @@ These override parts of the original brief:
     stock and warehouses carry no visible label (no "Démo" badge, no "(démo)" in names, ordinary
     emails). They are tagged only in the database (`is_demo`, the fixed sample emails) so
     `python -m app.demo --reset` can remove and reload them. The one-click login list is off in production.
+38. **English** is the third interface language (`web/messages/en.json`, same keys as FR and AR).
+    First visit: the language comes from the browser (Accept-Language: fr, ar or en; French
+    otherwise); afterwards the menu choice is kept in the `silo_locale` cookie. Wilaya names keep
+    their usual Latin spelling. Messages written by the API (errors, notifications, SMS) stay in
+    French for now.

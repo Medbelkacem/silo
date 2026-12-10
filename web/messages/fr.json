@@ -13,7 +13,6 @@
     "signUp": "Créer un compte",
     "signOut": "Se déconnecter",
     "language": "Langue",
-    "switchTo": "العربية",
     "more": "Plus",
     "close": "Fermer",
     "menu": "Menu",
@@ -276,202 +275,9 @@
     "dropoffTo": "Livraison"
   },
   "pages": {
-    "b": {
-      "saved": {
-        "title": "Recherches enregistrées",
-        "empty": "Enregistrez une recherche pour être alerté quand un produit ou un espace correspond.",
-        "cta": "Lancer une recherche"
-      },
-      "cart": {
-        "title": "Panier",
-        "empty": "Votre panier est vide. Trouvez un produit et ajoutez-le.",
-        "cta": "Chercher un produit"
-      },
-      "checkout": {
-        "title": "Commander",
-        "empty": "Rien à commander : votre panier est vide.",
-        "cta": "Chercher un produit"
-      },
-      "requests": {
-        "title": "Mes demandes",
-        "empty": "Pas de demande. Quand une recherche ne donne rien, publiez une demande et recevez des offres.",
-        "cta": "Publier une demande"
-      },
-      "requestNew": {
-        "title": "Nouvelle demande"
-      },
-      "requestDetail": {
-        "title": "Demande"
-      },
-      "orders": {
-        "title": "Mes commandes",
-        "empty": "Aucune commande. Cherchez un produit pour passer votre première commande.",
-        "cta": "Chercher un produit"
-      },
-      "orderDetail": {
-        "title": "Commande"
-      },
-      "bookings": {
-        "title": "Mes réservations",
-        "empty": "Aucune réservation d'espace. Cherchez un entrepôt ou des palettes près de chez vous.",
-        "cta": "Chercher un espace"
-      },
-      "transfers": {
-        "title": "Transferts de stock",
-        "empty": "Aucun transfert. Réservez un espace, puis envoyez-y vos produits.",
-        "cta": "Voir mes réservations"
-      },
-      "customers": {
-        "title": "Mes clients",
-        "empty": "Vos clients apparaissent ici quand vous commandez pour les faire livrer chez eux.",
-        "cta": "Chercher un produit"
-      },
-      "settlements": {
-        "title": "Règlements",
-        "empty": "Aucun règlement. Les montants dus apparaissent après chaque livraison.",
-        "cta": "Voir mes commandes"
-      }
-    },
-    "s": {
-      "products": {
-        "title": "Mes produits",
-        "empty": "Aucun produit. Ajoutez votre premier produit et son stock.",
-        "cta": "Ajouter un produit"
-      },
-      "productNew": {
-        "title": "Nouveau produit"
-      },
-      "productDetail": {
-        "title": "Produit"
-      },
-      "requests": {
-        "title": "Demandes reçues",
-        "empty": "Aucune demande pour vos catégories. Ajoutez des produits pour être mis en relation.",
-        "cta": "Ajouter un produit"
-      },
-      "offers": {
-        "title": "Mes offres",
-        "empty": "Aucune offre envoyée. Répondez à une demande reçue pour faire une offre.",
-        "cta": "Voir les demandes"
-      },
-      "orders": {
-        "title": "Commandes à traiter",
-        "empty": "Aucune commande. Elles arrivent ici dès qu'un acheteur commande un de vos produits.",
-        "cta": "Voir mes produits"
-      },
-      "orderDetail": {
-        "title": "Commande"
-      },
-      "settlements": {
-        "title": "Règlements",
-        "empty": "Aucun règlement. Ce que l'on vous doit apparaît après chaque livraison.",
-        "cta": "Voir les commandes"
-      },
-      "profile": {
-        "title": "Profil public"
-      }
-    },
-    "h": {
-      "spaces": {
-        "title": "Mes espaces",
-        "empty": "Aucun espace. Publiez votre entrepôt ou votre espace libre.",
-        "cta": "Ajouter un espace"
-      },
-      "spaceNew": {
-        "title": "Nouvel espace"
-      },
-      "spaceDetail": {
-        "title": "Espace"
-      },
-      "bookings": {
-        "title": "Demandes de réservation",
-        "empty": "Aucune demande de réservation. Elles arrivent quand un marchand réserve un de vos espaces.",
-        "cta": "Voir mes espaces"
-      },
-      "transfers": {
-        "title": "Arrivages",
-        "empty": "Aucun arrivage prévu. Les marchands qui ont réservé vous envoient leur stock ici.",
-        "cta": "Voir les réservations"
-      },
-      "orders": {
-        "title": "Commandes à préparer",
-        "empty": "Aucune commande à préparer sur le stock que vous hébergez.",
-        "cta": "Voir les arrivages"
-      },
-      "settlements": {
-        "title": "Règlements",
-        "empty": "Aucun règlement. Les loyers mensuels des réservations apparaissent ici.",
-        "cta": "Voir les réservations"
-      }
-    },
-    "c": {
-      "home": {
-        "title": "Dispatch",
-        "empty": "Aucun colis à affecter. Fixez vos tarifs pour apparaître au moment de la commande.",
-        "cta": "Fixer mes tarifs"
-      },
-      "couriers": {
-        "title": "Livreurs",
-        "empty": "Aucun livreur. Ajoutez vos livreurs avec leur numéro de mobile.",
-        "cta": "Ajouter un livreur"
-      },
-      "tariffs": {
-        "title": "Tarifs",
-        "empty": "Aucun tarif. Sans tarif entre deux wilayas, vous n'êtes pas proposé aux acheteurs.",
-        "cta": "Ajouter un tarif"
-      },
-      "parcelDetail": {
-        "title": "Colis"
-      },
-      "cash": {
-        "title": "Encaissements",
-        "empty": "Aucun encaissement. L'argent collecté par vos livreurs apparaît ici, par livreur.",
-        "cta": "Voir le dispatch"
-      },
-      "settlements": {
-        "title": "Règlements",
-        "empty": "Aucun règlement. Vos frais de livraison dus apparaissent après chaque livraison.",
-        "cta": "Voir le dispatch"
-      }
-    },
-    "k": {
-      "missionDetail": {
-        "title": "Mission"
-      },
-      "cash": {
-        "title": "Caisse",
-        "empty": "Rien à reverser. L'argent encaissé lors de vos livraisons apparaît ici.",
-        "cta": "Voir mes missions"
-      }
-    },
     "a": {
       "home": {
-        "title": "Vérifications",
-        "empty": "Aucune organisation en attente de vérification.",
-        "cta": "Voir les utilisateurs"
-      },
-      "categories": {
-        "title": "Catégories"
-      },
-      "listings": {
-        "title": "Modération des annonces",
-        "empty": "Aucune annonce signalée.",
-        "cta": "Voir le journal"
-      },
-      "disputes": {
-        "title": "Litiges",
-        "empty": "Aucun litige ouvert.",
-        "cta": "Voir le journal"
-      },
-      "users": {
-        "title": "Utilisateurs",
-        "empty": "Aucun utilisateur.",
-        "cta": "Voir le journal"
-      },
-      "audit": {
-        "title": "Journal d'audit",
-        "empty": "Aucun événement enregistré.",
-        "cta": "Voir les vérifications"
+        "title": "Vérifications"
       }
     }
   },
@@ -869,7 +675,7 @@
     "kinds": {
       "SELLER": "Marchandise",
       "COMPANY": "Frais de livraison",
-      "BUYER_MARGIN": "Marge revendeur",
+      "BUYER_MARGIN": "Vente",
       "HOST_FEE": "Loyer de stockage"
     },
     "status": {

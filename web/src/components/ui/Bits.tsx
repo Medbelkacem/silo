@@ -58,5 +58,5 @@ export function Notice({ children, tone = "pending" }: { children: ReactNode; to
 }
 
 export function fmtDate(iso: string, locale: string) {
-  return new Intl.DateTimeFormat(locale === "ar" ? "ar-DZ-u-nu-latn" : "fr-DZ", { dateStyle: "short", timeStyle: "short", hourCycle: "h23", timeZone: "Africa/Algiers" }).format(new Date(iso));
+  return new Intl.DateTimeFormat(locale === "ar" ? "ar-DZ-u-nu-latn" : locale === "en" ? "en-GB" : "fr-DZ", { dateStyle: "short", timeStyle: "short", hourCycle: "h23", timeZone: "Africa/Algiers" }).format(new Date(iso));
 }

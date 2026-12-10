@@ -11,7 +11,8 @@ export default defineConfig({
   workers: 1,
   timeout: 90_000,
   reporter: process.env.CI ? "github" : "list",
-  use: { baseURL: `http://localhost:${WEB}`, trace: "retain-on-failure" },
+  // French unless a test says otherwise (the app follows the browser language on a first visit).
+  use: { baseURL: `http://localhost:${WEB}`, trace: "retain-on-failure", locale: "fr-FR" },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 860 } } },
     { name: "phone", use: { ...devices["Pixel 7"] }, testMatch: /shell\.spec/ },
