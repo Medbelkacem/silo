@@ -4,12 +4,54 @@ from sqlalchemy import select
 from ..deps import Auth, err
 from ..domain.transitions import after_failure
 from ..events import record
-from ..models import Parcel
-from ..schemas import DeliverIn, FailIn, ScanIn, order_out
+from ..models import Order, Parcel, StockLocation
+from ..schemas import DeliverIn, FailIn, ScanIn, offer_out, order_out
 from ..security import code_hash, delivery_code
 from ..services import move_order, move_parcel, pick_up
 
 router = APIRouter(prefix="/courier", tags=["courier"])
+
+def _courier(ctx):
+    if not ctx.user.is_courier:
+        raise err(403, "not_courier", "Activez le rôle Livreur pour voir les livraisons")
+
+
+@router.get("/offers")
+def offers(ctx: Auth, wilaya: int | None = None, to: int | None = None):
+    """Open delivery jobs: confirmed orders whose parcel nobody has taken yet. Any courier can claim one."""
+    _courier(ctx)
+    stmt = (select(Order).join(Parcel).join(StockLocation, StockLocation.id == Order.location_id)
+            .where(Parcel.status == "CREATED", Parcel.courier_user_id.is_(None)))
+    if wilaya:
+        stmt = stmt.where(StockLocation.wilaya == wilaya)
+    if to:
+        stmt = stmt.where(Order.wilaya == to)
+    rows = ctx.db.scalars(stmt.order_by(Order.created_at)).unique().all()
+    return {"items": [offer_out(o) for o in rows], "total": len(rows)}
+
+
+@router.post("/offers/{pid}/claim")
+def claim(pid: str, ctx: Auth):
+    _courier(ctx)
+    p = ctx.db.scalar(select(Parcel).where(Parcel.id == pid).with_for_update(of=Parcel))
+    if not p:
+        raise err(404, "not_found", "Livraison introuvable")
+    if p.status != "CREATED" or p.courier_user_id:
+        raise err(409, "taken", "Cette livraison vient d'être prise par un autre livreur")
+    move_parcel(ctx.db, p, "ASSIGNED", ctx.user.id, {"courier": ctx.user.id, "claimed": True})
+    p.courier_user_id = ctx.user.id
+    ctx.db.commit()
+    return mission_out(p)
+
+
+@router.post("/missions/{pid}/release")
+def release_mission(pid: str, ctx: Auth):
+    p = _mine(ctx, pid)
+    move_parcel(ctx.db, p, "CREATED", ctx.user.id, {"released": True})
+    p.courier_user_id = None
+    ctx.db.commit()
+    return {"ok": True}
+
 
 TABS = {
     "take": ["ASSIGNED"],

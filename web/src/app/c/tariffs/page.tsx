@@ -1,5 +1,5 @@
-import { ListPage } from "@/components/shell/ListPage";
+import { TariffsScreen } from "@/components/company/Company";
 
 export default function Page() {
-  return <ListPage id="c.tariffs" />;
+  return <TariffsScreen />;
 }

@@ -8,7 +8,7 @@ from ..config import settings
 from ..deps import Auth, Db, err
 from ..events import record
 from ..models import Membership, Organization, User
-from ..schemas import In, Login, Register, Role, org_out, user_out
+from ..schemas import In, Login, Register, org_out, user_out
 from ..security import hash_password, make_token, read_token, verify_password
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -42,7 +42,9 @@ def register(body: Register, db: Db, resp: Response):
     org_roles = [r for r in body.roles if r != "courier"]
     if org_roles and (not body.org_name or not body.wilaya):
         raise err(422, "org_required", "Nom de l'organisation et wilaya requis")
-    user = User(email=email, password_hash=hash_password(body.password), name=body.name)
+    admins = {e.strip().lower() for e in settings().admin_emails.split(",") if e.strip()}
+    user = User(email=email, password_hash=hash_password(body.password), name=body.name,
+                is_courier="courier" in body.roles, is_admin=email in admins)
     db.add(user)
     db.flush()
     if org_roles:
@@ -100,25 +102,11 @@ class ActiveIn(In):
     org_id: str
 
 
-class RoleIn(In):
-    role: Role
-
-
 @orgs.post("/active")
 def set_active(body: ActiveIn, ctx: Auth):
     m = ctx.db.get(Membership, (ctx.user.id, body.org_id))
     if not m or m.role == "COURIER":
         raise err(403, "forbidden", "Accès refusé")
     ctx.user.active_org_id = body.org_id
-    ctx.db.commit()
-    return session_out(ctx.db, ctx.user)
-
-
-@orgs.post("/current/roles")
-def add_role(body: RoleIn, ctx: Auth):
-    if not ctx.org or body.role == "courier":
-        raise err(409, "no_org", "Aucune organisation active")
-    setattr(ctx.org, f"is_{body.role}", True)
-    record(ctx.db, "organization", ctx.org.id, "ROLE_ADDED", ctx.user.id, {"role": body.role})
     ctx.db.commit()
     return session_out(ctx.db, ctx.user)

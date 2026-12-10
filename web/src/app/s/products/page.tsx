@@ -1,5 +1,5 @@
-import { ListPage } from "@/components/shell/ListPage";
+import { ProductsList } from "@/components/seller/Products";
 
 export default function Page() {
-  return <ListPage id="s.products" />;
+  return <ProductsList />;
 }

@@ -136,9 +136,12 @@ def _own_order(ctx, oid: str) -> Order:
 
 
 @router.get("/orders")
-def orders(ctx: Auth):
+def orders(ctx: Auth, status: str | None = None):
     org = ctx.require_org("seller")
-    os_ = ctx.db.scalars(select(Order).where(Order.seller_org_id == org.id).order_by(Order.created_at.desc())).unique().all()
+    stmt = select(Order).where(Order.seller_org_id == org.id)
+    if status:
+        stmt = stmt.where(Order.status == status)
+    os_ = ctx.db.scalars(stmt.order_by(Order.created_at.desc())).unique().all()
     return {"items": [order_out(o, viewer="seller") for o in os_], "total": len(os_)}
 
 

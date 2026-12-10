@@ -1,5 +1,5 @@
-import { Checklist } from "@/components/shell/Checklist";
+import { HostDashboard } from "@/components/dashboard/Dashboards";
 
 export default function Page() {
-  return <Checklist kind="host" />;
+  return <HostDashboard />;
 }

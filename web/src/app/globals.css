@@ -34,6 +34,8 @@
   --radius-sheet: 24px;
 
   --breakpoint-desk: 960px;
+  /* Shell: bottom tab bar on phones and tablets, sidebar from 1200px. */
+  --breakpoint-nav: 1200px;
 }
 
 @layer base {

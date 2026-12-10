@@ -46,8 +46,8 @@ USERS = [
     ("hote", "Sofiane Meziane", "hote", "OWNER", False),
     ("express", "Karima Djebbar", "express", "OWNER", False),
     ("rapide", "Hichem Bouzid", "rapide", "OWNER", False),
-    ("livreur", "Rachid Mansouri", "express", "COURIER", False),
-    ("livreur2", "Walid Ferhat", "rapide", "COURIER", False),
+    ("livreur", "Rachid Mansouri", None, "COURIER", False),
+    ("livreur2", "Walid Ferhat", None, "COURIER", False),
 ]
 
 LOCATIONS = {
@@ -138,7 +138,7 @@ def seed(db) -> None:
     db.flush()
     pw = hash_password(DEMO_PASSWORD)
     for key, name, org_key, role, admin in USERS:
-        u = User(email=f"{key}{DOMAIN}", password_hash=pw, name=name, is_admin=admin)
+        u = User(email=f"{key}{DOMAIN}", password_hash=pw, name=name, is_admin=admin, is_courier=role == "COURIER")
         db.add(u)
         db.flush()
         if org_key:

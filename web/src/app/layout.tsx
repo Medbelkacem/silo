@@ -14,7 +14,8 @@ export const metadata: Metadata = {
   title: { default: "Silo", template: "%s · Silo" },
   description: "Cherchez du stock, cherchez un espace, faites livrer. Algérie.",
   applicationName: "Silo",
-  icons: { icon: "/icon.svg", apple: "/icon.svg" },
+  icons: { icon: "/icon.svg", apple: "/apple-touch-icon.png" },
+  appleWebApp: { capable: true, title: "Silo", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {

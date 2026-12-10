@@ -1,8 +1,9 @@
 "use client";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
+import type { z } from "zod";
 import { api, ApiError } from "./client";
-import { Session, Page, AnyRecord, OtpRequestResult, OtpVerifyResult, type CreateOrg, type RoleFlag } from "./types";
+import { Session, Page, AnyRecord, type Register } from "./types";
 
 export const qk = {
   session: ["session"] as const,
@@ -17,7 +18,11 @@ export function useSession() {
       try {
         return await api("/auth/session", { schema: Session });
       } catch (e) {
-        if (e instanceof ApiError && e.status === 401) return null;
+        if (e instanceof ApiError && e.status === 401) {
+          const r = await fetch("/api/auth/refresh", { method: "POST", credentials: "include" }).catch(() => null);
+          if (r?.ok) return api("/auth/session", { schema: Session });
+          return null;
+        }
         throw e;
       }
     },
@@ -29,34 +34,40 @@ export function useList(path: string) {
   return useQuery({ queryKey: qk.list(path), queryFn: () => api(path, { schema: Page(AnyRecord) }) });
 }
 
-export function useDetail(path: string) {
-  return useQuery({ queryKey: qk.detail(path), queryFn: () => api(path, { schema: AnyRecord }) });
-}
-
-export function useRequestOtp() {
-  return useMutation({ mutationFn: (phone: string) => api("/auth/otp/request", { method: "POST", body: { phone }, schema: OtpRequestResult }) });
-}
-
-export function useVerifyOtp() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (v: { phone: string; code: string }) => api("/auth/otp/verify", { method: "POST", body: v, schema: OtpVerifyResult }),
-    onSuccess: (r) => qc.setQueryData(qk.session, r.session),
+export function useTyped<S extends z.ZodTypeAny>(path: string | null, schema: S, opts: { refetchInterval?: number } = {}) {
+  return useQuery({
+    queryKey: ["typed", path],
+    queryFn: () => api(path!, { schema }) as Promise<z.infer<S>>,
+    enabled: !!path,
+    refetchInterval: opts.refetchInterval,
   });
 }
 
-export function useCreateOrg() {
+/** POST/DELETE helper that refreshes every query on success. */
+export function useAction<T = unknown>(opts: { invalidate?: QueryKey[]; onSuccess?: (data: T) => void } = {}) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (v: CreateOrg) => api("/orgs", { method: "POST", body: v, schema: Session }),
+    mutationFn: ({ path, body, method = "POST" }: { path: string; body?: unknown; method?: "POST" | "DELETE" }) =>
+      api(path, { method, body }) as Promise<T>,
+    onSuccess: async (data) => {
+      await qc.invalidateQueries();
+      opts.onSuccess?.(data);
+    },
+  });
+}
+
+export function useLogin() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { email: string; password: string }) => api("/auth/login", { method: "POST", body: v, schema: Session }),
     onSuccess: (s) => qc.setQueryData(qk.session, s),
   });
 }
 
-export function useAddRole() {
+export function useRegister() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (role: RoleFlag) => api("/orgs/current/roles", { method: "POST", body: { role }, schema: Session }),
+    mutationFn: (v: Register) => api("/auth/register", { method: "POST", body: v, schema: Session }),
     onSuccess: (s) => qc.setQueryData(qk.session, s),
   });
 }

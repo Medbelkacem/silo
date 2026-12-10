@@ -30,11 +30,17 @@ def setup_world(make, stock_qty=50):
     assert company.post("/api/company/tariffs", json={"fromWilaya": 5, "toWilayas": [16, 19], "feeDa": 600, "delayDays": 2}).status_code == 200
     courier = TestClient(app)
     cemail = f"k-{tag}@test.silo"
-    assert courier.post("/api/auth/register", json={"email": cemail, "password": "password123", "name": "Courier K", "roles": ["courier"]}).status_code == 200
-    assert company.post("/api/company/couriers", json={"email": cemail}).status_code == 200
-    courier_id = company.get("/api/company/couriers").json()["items"][0]["id"]
+    r = courier.post("/api/auth/register", json={"email": cemail, "password": "password123", "name": "Courier K", "roles": ["courier"]})
+    assert r.status_code == 200 and r.json()["user"]["isCourier"]
+    courier_id = r.json()["user"]["id"]
     buyer = make(["buyer"], wilaya=16)
     return seller, company, courier, courier_id, buyer, product, tag
+
+
+def claim(courier, pid):
+    r = courier.post(f"/api/courier/offers/{pid}/claim")
+    assert r.status_code == 200, r.text
+    return r.json()
 
 
 def place(buyer, company, product, qty=10, dest="CUSTOMER"):
@@ -56,7 +62,7 @@ def test_transition_maps():
 
 
 def test_order_to_delivery(make):
-    seller, company, courier, courier_id, buyer, product, tag = setup_world(make)
+    seller, company, courier, _courier_id, buyer, product, tag = setup_world(make)
 
     # Search: typo tolerant, accent-insensitive
     hits = buyer.get("/api/search/products", params={"q": f"huille tournesol {tag}"}).json()
@@ -83,7 +89,16 @@ def test_order_to_delivery(make):
     parcel = company.get("/api/company/parcels").json()["items"][0]["parcel"]
     assert parcel["codAmountDa"] == 12600
 
-    assert company.post(f"/api/company/parcels/{parcel['id']}/assign", json={"courierUserId": courier_id}).status_code == 200
+    # Independent couriers: the job is on the open board, without customer contact details
+    board = courier.get("/api/courier/offers", params={"wilaya": 5}).json()["items"]
+    offer = next(o for o in board if o["parcelId"] == parcel["id"])
+    assert offer["feeDa"] == 600 and "recipientPhone" not in offer and offer["dropoff"]["commune"] == "Bab Ezzouar"
+    other = TestClient(app)
+    other.post("/api/auth/register", json={"email": f"k2-{tag}@test.silo", "password": "password123", "name": "Other", "roles": ["courier"]})
+    claim(courier, parcel["id"])
+    assert other.post(f"/api/courier/offers/{parcel['id']}/claim").status_code == 409  # already taken
+    assert other.get(f"/api/courier/missions/{parcel['id']}").status_code == 404
+    assert all(o["parcelId"] != parcel["id"] for o in courier.get("/api/courier/offers").json()["items"])
     assert courier.get("/api/courier/missions", params={"tab": "take"}).json()["total"] == 1
     m = courier.post("/api/courier/scan", json={"trackingCode": parcel["trackingCode"]}).json()
     assert m["parcel"]["status"] == "PICKED_UP"
@@ -107,16 +122,23 @@ def test_order_to_delivery(make):
     assert TestClient(app).get(f"/api/track/{token}").json()["code"] is None
 
     assert courier.get("/api/courier/cash").json()["sumDa"] == 12600
+    d = courier.get("/api/dashboard/courier").json()
+    assert d["deliveredToday"] == 1 and d["earningsMonthDa"] == 600 and d["cashToHandDa"] == 12600
+    assert company.get("/api/dashboard/company").json()["cashPendingDa"] == 12600
+    s = seller.get("/api/dashboard/seller").json()
+    assert s["completedMonth"] == 1 and s["revenueMonthDa"] == 9000
+    assert buyer.get("/api/dashboard/buyer").json()["marginDa"] == 12000 - 9000
+    assert buyer.get("/api/dashboard/seller").status_code == 403
     assert company.post(f"/api/company/parcels/{parcel['id']}/cash-received").status_code == 200
     assert courier.get("/api/courier/cash").json()["sumDa"] == 0
 
 
 def test_three_failures_return_and_restore(make):
-    seller, company, courier, courier_id, buyer, product, _ = setup_world(make)
+    seller, company, courier, _courier_id, buyer, product, _ = setup_world(make)
     order = place(buyer, company, product, qty=4, dest="ME").json()
     seller.post(f"/api/seller/orders/{order['id']}/confirm")
     pid = company.get("/api/company/parcels").json()["items"][0]["parcel"]["id"]
-    company.post(f"/api/company/parcels/{pid}/assign", json={"courierUserId": courier_id})
+    claim(courier, pid)
     code = company.get(f"/api/company/parcels/{pid}").json()["parcel"]["trackingCode"]
     courier.post("/api/courier/scan", json={"trackingCode": code})
     assert stock(product["id"]) == (46, 0)
@@ -134,7 +156,10 @@ def test_code_locks_after_three_wrong(make):
     order = place(buyer, company, product, qty=2, dest="ME").json()
     seller.post(f"/api/seller/orders/{order['id']}/confirm")
     p = company.get("/api/company/parcels").json()["items"][0]["parcel"]
-    company.post(f"/api/company/parcels/{p['id']}/assign", json={"courierUserId": courier_id})
+    # A company can still dispatch to its own team
+    email_ = courier.get("/api/auth/session").json()["user"]["email"]
+    assert company.post("/api/company/couriers", json={"email": email_}).status_code == 200
+    assert company.post(f"/api/company/parcels/{p['id']}/assign", json={"courierUserId": courier_id}).status_code == 200
     courier.post("/api/courier/scan", json={"trackingCode": p["trackingCode"]})
     courier.post(f"/api/courier/missions/{p['id']}/start")
     real = delivery_code(p["id"], 1)
@@ -144,6 +169,25 @@ def test_code_locks_after_three_wrong(make):
     assert courier.post(f"/api/courier/missions/{p['id']}/deliver", json={"code": real, "collectedDa": 2600}).status_code == 423
     company.post(f"/api/company/parcels/{p['id']}/unlock-code")
     assert courier.post(f"/api/courier/missions/{p['id']}/deliver", json={"code": real, "collectedDa": 2600}).status_code == 200
+
+
+def test_one_role_per_account():
+    c = TestClient(app)
+    r = c.post("/api/auth/register", json={"email": f"two-{uuid.uuid4().hex[:6]}@test.silo", "password": "password123", "name": "Two",
+                                           "orgName": "X", "wilaya": 16, "roles": ["buyer", "seller"]})
+    assert r.status_code == 422
+
+
+def test_release_puts_job_back(make):
+    seller, company, courier, _, buyer, product, _ = setup_world(make)
+    order = place(buyer, company, product, qty=2, dest="ME").json()
+    seller.post(f"/api/seller/orders/{order['id']}/confirm")
+    pid = company.get("/api/company/parcels").json()["items"][0]["parcel"]["id"]
+    claim(courier, pid)
+    assert courier.post(f"/api/courier/missions/{pid}/release").status_code == 200
+    assert any(o["parcelId"] == pid for o in courier.get("/api/courier/offers").json()["items"])
+    buyer_only = make(["buyer"])
+    assert buyer_only.get("/api/courier/offers").status_code == 403
 
 
 def test_insufficient_stock_and_unverified(make):

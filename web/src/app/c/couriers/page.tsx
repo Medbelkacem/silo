@@ -1,5 +1,5 @@
-import { ListPage } from "@/components/shell/ListPage";
+import { CouriersScreen } from "@/components/company/Company";
 
 export default function Page() {
-  return <ListPage id="c.couriers" />;
+  return <CouriersScreen />;
 }

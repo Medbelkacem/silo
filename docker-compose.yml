@@ -27,7 +27,9 @@ services:
     ports: ["127.0.0.1:8010:8010"]
 
   web:
-    build: ./web
+    build:
+      context: ./web
+      args: { API_ORIGIN: "http://api:8010" }
     environment:
       API_ORIGIN: http://api:8010
     depends_on: [api]

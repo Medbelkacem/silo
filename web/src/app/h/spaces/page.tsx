@@ -1,5 +1,5 @@
-import { ListPage } from "@/components/shell/ListPage";
+import { HostSpaces } from "@/components/host/Spaces";
 
 export default function Page() {
-  return <ListPage id="h.spaces" />;
+  return <HostSpaces />;
 }

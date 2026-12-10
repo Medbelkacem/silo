@@ -5,7 +5,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
 from .config import settings
-from .routers import admin, auth, buyer, company, courier, host, public, seller
+from .routers import admin, auth, buyer, company, courier, dashboard, host, public, seller
 
 app = FastAPI(title="Silo API", docs_url="/api/docs", openapi_url="/api/openapi.json")
 app.add_middleware(CORSMiddleware, allow_origins=[settings().web_origin], allow_credentials=True,
@@ -29,5 +29,5 @@ def health():
     return {"ok": True}
 
 
-for r in (auth.router, auth.orgs, admin.orgs, public.router, seller.router, buyer.router, host.router, company.router, courier.router, admin.router):
+for r in (auth.router, auth.orgs, admin.orgs, public.router, seller.router, buyer.router, host.router, company.router, courier.router, admin.router, dashboard.router):
     app.include_router(r, prefix="/api")

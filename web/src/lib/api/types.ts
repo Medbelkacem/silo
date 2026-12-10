@@ -26,9 +26,10 @@ export type Membership = z.infer<typeof Membership>;
 
 export const User = z.object({
   id: z.string(),
-  phone: z.string(),
-  name: z.string().nullable(),
+  email: z.string(),
+  name: z.string(),
   isAdmin: z.boolean(),
+  isCourier: z.boolean(),
 });
 export type User = z.infer<typeof User>;
 
@@ -43,18 +44,15 @@ export const RoleFlag = z.enum(["buyer", "seller", "host", "company", "courier"]
 export type RoleFlag = z.infer<typeof RoleFlag>;
 
 /* ---------- auth ---------- */
-export const OtpRequest = z.object({ phone: z.string() });
-export const OtpRequestResult = z.object({ sent: z.literal(true), retryInSeconds: z.number(), devCode: z.string().optional() });
-export const OtpVerify = z.object({ phone: z.string(), code: z.string().regex(/^\d{6}$/) });
-export const OtpVerifyResult = z.object({ isNew: z.boolean(), session: Session });
-
-export const CreateOrg = z.object({
-  userName: z.string().min(2).max(80),
-  orgName: z.string().min(2).max(120),
-  wilaya: z.number().int().min(1).max(58),
+export const Register = z.object({
+  email: z.string().email(),
+  password: z.string().min(8),
+  name: z.string().min(2).max(80),
+  orgName: z.string().max(120).optional(),
+  wilaya: z.number().int().min(1).max(58).optional(),
   roles: z.array(RoleFlag).min(1),
 });
-export type CreateOrg = z.infer<typeof CreateOrg>;
+export type Register = z.infer<typeof Register>;
 
 /* ---------- search ---------- */
 export const AvailabilityBand = z.enum(["AVAILABLE", "LIMITED", "OUT"]);
@@ -72,6 +70,7 @@ export const ProductHit = z.object({
   exactStock: z.number().int().nullable(),
   wilaya: z.number().int(),
   deliveryDays: z.number().int().nullable(),
+  isDemo: z.boolean().optional(),
 });
 export type ProductHit = z.infer<typeof ProductHit>;
 
@@ -89,6 +88,7 @@ export const SpaceHit = z.object({
   commune: z.string(),
   distanceKm: z.number().nullable(),
   geo: z.object({ lat: z.number(), lng: z.number() }).nullable(),
+  isDemo: z.boolean().optional(),
 });
 export type SpaceHit = z.infer<typeof SpaceHit>;
 
@@ -125,3 +125,98 @@ export type SpaceFilters = z.infer<typeof SpaceFilters>;
 /** Generic row for the shell's list pages until each entity gets its own view. */
 export const AnyRecord = z.record(z.string(), z.unknown()).and(z.object({ id: z.string() }));
 export type AnyRecord = z.infer<typeof AnyRecord>;
+
+export const ProductDetail = ProductHit.extend({
+  description: z.string(),
+  brand: z.string(),
+  sku: z.string(),
+  unit: z.string(),
+  weightG: z.number(),
+  contents: z.string(),
+  wilayas: z.array(z.number()),
+  locations: z.array(z.object({ id: z.string(), wilaya: z.number(), commune: z.string() })),
+});
+export type ProductDetail = z.infer<typeof ProductDetail>;
+
+export const SpaceDetail = SpaceHit.extend({ description: z.string(), minTermMonths: z.number(), status: z.string().optional() });
+export type SpaceDetail = z.infer<typeof SpaceDetail>;
+
+export const Quote = z.object({
+  unitPriceDa: z.number().nullable(),
+  goodsTotalDa: z.number().nullable(),
+  companies: z.array(z.object({
+    companyId: z.string(), companyName: z.string(), feeDa: z.number(), delayDays: z.number(), locationId: z.string(),
+    pickup: z.object({ wilaya: z.number(), commune: z.string() }),
+  })),
+});
+export type Quote = z.infer<typeof Quote>;
+
+export const Parcel = z.object({
+  id: z.string(),
+  trackingCode: z.string(),
+  trackingToken: z.string().nullable(),
+  status: z.string(),
+  failedAttempts: z.number(),
+  codeLocked: z.boolean(),
+  codAmountDa: z.number(),
+  collectedDa: z.number().nullable(),
+  collectionGapReason: z.string().nullable(),
+  cashReceivedAt: z.string().nullable(),
+  courier: z.object({ id: z.string(), name: z.string() }).nullable(),
+});
+export type Parcel = z.infer<typeof Parcel>;
+
+export const Order = z.object({
+  id: z.string(),
+  number: z.string(),
+  status: z.string(),
+  createdAt: z.string(),
+  destination: z.enum(["ME", "CUSTOMER"]),
+  recipientName: z.string().nullable(),
+  recipientPhone: z.string().nullable(),
+  address: z.string().nullable(),
+  landmark: z.string().nullable(),
+  wilaya: z.number(),
+  commune: z.string(),
+  goodsTotalDa: z.number(),
+  deliveryFeeDa: z.number(),
+  resaleTotalDa: z.number().nullable(),
+  codDa: z.number().nullable(),
+  rejectReason: z.string().nullable(),
+  items: z.array(z.object({ productId: z.string(), name: z.string(), qty: z.number(), unitPriceDa: z.number() })),
+  buyer: z.object({ id: z.string(), name: z.string() }),
+  seller: z.object({ id: z.string(), name: z.string() }),
+  company: z.object({ id: z.string(), name: z.string() }),
+  pickup: z.object({ wilaya: z.number(), commune: z.string(), name: z.string(), address: z.string().nullable() }),
+  parcel: Parcel.nullable(),
+  events: z.array(z.object({ action: z.string(), at: z.string(), data: z.unknown().optional() })).optional(),
+});
+export type Order = z.infer<typeof Order>;
+
+export const SellerProduct = z.object({
+  id: z.string(), sku: z.string(), name: z.string(), description: z.string(), brand: z.string(), categoryId: z.string(),
+  photo: z.string().nullable(), weightG: z.number(), contents: z.string(), unit: z.string(), minOrderQty: z.number(),
+  showExactStock: z.boolean(), status: z.string(), isDemo: z.boolean(),
+  tiers: z.array(PriceTier),
+  stock: z.array(z.object({ locationId: z.string(), name: z.string(), wilaya: z.number(), commune: z.string(), stockQty: z.number(), reservedQty: z.number() })),
+});
+export type SellerProduct = z.infer<typeof SellerProduct>;
+
+export const Track = z.object({
+  trackingCode: z.string(), status: z.string(), failedAttempts: z.number(), recipientName: z.string(), commune: z.string(),
+  wilaya: z.number(), codDa: z.number(), company: z.string(), courier: z.string().nullable(), code: z.string().nullable(),
+  events: z.array(z.object({ action: z.string(), at: z.string() })),
+});
+export type Track = z.infer<typeof Track>;
+
+export const Offer = z.object({
+  parcelId: z.string(),
+  createdAt: z.string(),
+  company: z.string(),
+  pickup: z.object({ wilaya: z.number(), commune: z.string() }),
+  dropoff: z.object({ wilaya: z.number(), commune: z.string() }),
+  items: z.array(z.object({ name: z.string(), qty: z.number() })),
+  feeDa: z.number(),
+  codDa: z.number(),
+});
+export type Offer = z.infer<typeof Offer>;

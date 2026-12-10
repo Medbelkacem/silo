@@ -1,5 +1,5 @@
-import { Checklist } from "@/components/shell/Checklist";
+import { SellerDashboard } from "@/components/dashboard/Dashboards";
 
 export default function Page() {
-  return <Checklist kind="seller" />;
+  return <SellerDashboard />;
 }

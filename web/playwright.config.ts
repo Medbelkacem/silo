@@ -1,21 +1,35 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const PORT = Number(process.env.PORT ?? 3100);
+// Full stack: FastAPI on 8011 against the silo_test database, Next.js production build on 3100.
+const WEB = 3100;
+const API = 8011;
+const TEST_DB = process.env.SILO_TEST_DATABASE_URL ?? "postgresql+psycopg://silo:silo@localhost:5477/silo_test";
 
 export default defineConfig({
   testDir: "e2e",
-  fullyParallel: true,
+  fullyParallel: false,
+  workers: 1,
+  timeout: 90_000,
   reporter: process.env.CI ? "github" : "list",
-  use: { baseURL: `http://localhost:${PORT}`, trace: "retain-on-failure" },
+  use: { baseURL: `http://localhost:${WEB}`, trace: "retain-on-failure" },
   projects: [
-    { name: "phone", use: { ...devices["Pixel 7"] } },
-    { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 820 } } },
+    { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 860 } } },
+    { name: "phone", use: { ...devices["Pixel 7"] }, testMatch: /shell\.spec/ },
   ],
-  webServer: {
-    command: `npm run build && npx next start -p ${PORT}`,
-    port: PORT,
-    reuseExistingServer: !process.env.CI,
-    timeout: 300_000,
-    env: { NEXT_PUBLIC_API_MOCKING: "enabled", NEXT_PUBLIC_MOCK_ADMIN_PHONES: "0700000000" },
-  },
+  webServer: [
+    {
+      command: `cd ../api && uv run alembic upgrade head && uv run uvicorn app.main:app --port ${API}`,
+      url: `http://localhost:${API}/api/health`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+      env: { SILO_DATABASE_URL: TEST_DB, SILO_ADMIN_EMAILS: "e2e-admin@test.silo", SILO_WEB_ORIGIN: `http://localhost:${WEB}` },
+    },
+    {
+      command: `npm run build && npx next start -p ${WEB}`,
+      port: WEB,
+      reuseExistingServer: !process.env.CI,
+      timeout: 300_000,
+      env: { API_ORIGIN: `http://localhost:${API}` },
+    },
+  ],
 });

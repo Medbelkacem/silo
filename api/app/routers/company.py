@@ -44,6 +44,8 @@ def assign(pid: str, body: AssignIn, ctx: Auth):
     m = ctx.db.get(Membership, (body.courier_user_id, ctx.org.id))
     if not m or m.role != "COURIER":
         raise err(404, "not_found", "Livreur introuvable")
+    if p.status == "ASSIGNED" and p.courier_user_id and p.courier_user_id != body.courier_user_id:
+        raise err(409, "taken", "Un livreur a déjà pris ce colis")
     if p.status == "ASSIGNED":
         move_parcel(ctx.db, p, "CREATED", ctx.user.id, {"reassign": True})
     move_parcel(ctx.db, p, "ASSIGNED", ctx.user.id, {"courier": body.courier_user_id})
@@ -93,6 +95,8 @@ def add_courier(body: CourierIn, ctx: Auth):
     u = ctx.db.scalar(select(User).where(func.lower(User.email) == body.email.lower()))
     if not u:
         raise err(404, "no_user", "Aucun compte avec cet email. Le livreur doit d'abord créer son compte (rôle Livreur).")
+    if not u.is_courier:
+        raise err(409, "not_courier", "Ce compte n'a pas le rôle Livreur")
     if ctx.db.get(Membership, (u.id, org.id)):
         raise err(409, "exists", "Cette personne est déjà dans votre organisation")
     ctx.db.add(Membership(user_id=u.id, org_id=org.id, role="COURIER"))

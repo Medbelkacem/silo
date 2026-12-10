@@ -24,3 +24,36 @@ Simplest-option choices made where the brief was open. Newest at the bottom.
    not an organization flag. A courier signs up with the "Livreur" choice and is linked by the
    company (invite by phone) in milestone 6.
 8. **Icons:** lucide-react at stroke 2.2 to match the canvas line icons. No emoji anywhere.
+
+## Mini MVP pivot (2026-12-10, at the owner's request)
+
+These override parts of the original brief:
+
+9. **Scope:** search (products and spaces) → order → delivery, end to end on a real backend
+   (FastAPI + PostgreSQL). Requests/offers, space bookings, stock transfers and settlements are
+   deferred. Space search and listing work; booking shows "bientôt".
+10. **Demo data is allowed**, but only on explicit command (`uv run python -m app.demo`), always
+    flagged (`is_demo`, a "Démo" chip in the UI, `(démo)` in names, `@demo.silo` emails) and
+    removable with `--reset`. Migrations and tests never seed anything.
+11. **Email + password** (argon2) replaces phone OTP. JWT access (30 min) + refresh (30 days) in
+    httpOnly cookies. Login attempts are rate-limited in-process (Redis later).
+12. **One account = one role.** Signup is a single choice; the API rejects several roles. Each role
+    has its own area, dashboard and forms. To use another role, create another account.
+13. **Independent couriers.** A courier needs no company: every confirmed order's parcel appears on
+    an open job board ("Offres"); any courier can claim it (row lock, first claim wins) or hand it
+    back. Customer name/phone/address are hidden on the board and shown only to the courier who
+    claimed it. The delivery company still sets tariffs (the fee), can dispatch to its own team, and
+    marks cash received.
+14. **Delivery code** is derived with HMAC(parcel id, attempt) and stored only as a hash. The public
+    tracking page re-derives it only while the parcel is OUT_FOR_DELIVERY. The buyer gets the
+    tracking link to forward to their customer (no SMS provider yet).
+15. **Which location ships:** the stock location in the destination wilaya first, otherwise the one
+    with the cheapest tariff for the chosen company. No PostGIS in the MVP.
+16. **Search:** PostgreSQL `unaccent` + full-text + `pg_trgm` word similarity behind `SearchProvider`.
+    Only published listings of verified organizations are searchable.
+17. **Verification:** sellers, hosts and companies request verification from their profile; an admin
+    approves in `/a`. Admins are the emails in `SILO_ADMIN_EMAILS` (plus the demo admin).
+18. **Navigation:** bottom tab bar on phones and tablets, sidebar from 1200 px.
+19. **PWA:** hand-written manifest + service worker (offline shell, cache-first static assets,
+    network-first pages, API never cached) instead of Serwist, which targets webpack while this
+    app builds with Turbopack. Courier offline action queue (Dexie) is deferred.

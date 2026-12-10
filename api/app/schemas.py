@@ -23,7 +23,7 @@ class Register(In):
     name: str = Field(min_length=2, max_length=80)
     org_name: str | None = Field(default=None, max_length=120)
     wilaya: int | None = Field(default=None, ge=1, le=58)
-    roles: list[Role] = Field(min_length=1)
+    roles: list[Role] = Field(min_length=1, max_length=1)  # one account = one role
 
 
 class Login(In):
@@ -118,7 +118,7 @@ def org_out(o: Organization | None) -> dict | None:
 
 
 def user_out(u: User) -> dict:
-    return {"id": u.id, "email": u.email, "name": u.name, "isAdmin": u.is_admin}
+    return {"id": u.id, "email": u.email, "name": u.name, "isAdmin": u.is_admin, "isCourier": u.is_courier}
 
 
 def band(available: int, low: int) -> str:
@@ -164,6 +164,17 @@ def parcel_out(p: Parcel | None, *, show_contact: bool) -> dict | None:
         "codAmountDa": p.cod_amount_da, "collectedDa": p.collected_da, "collectionGapReason": p.collection_gap_reason,
         "cashReceivedAt": p.cash_received_at.isoformat() if p.cash_received_at else None,
         "courier": {"id": p.courier.id, "name": p.courier.name} if p.courier else None,
+    }
+
+
+def offer_out(o: Order) -> dict:
+    """A delivery job as seen on the open board: no names, phones or exact addresses until claimed."""
+    return {
+        "parcelId": o.parcel.id, "createdAt": o.created_at.isoformat(), "company": o.company.name,
+        "pickup": {"wilaya": o.location.wilaya, "commune": o.location.commune},
+        "dropoff": {"wilaya": o.wilaya, "commune": o.commune},
+        "items": [{"name": i.product_name, "qty": i.qty} for i in o.items],
+        "feeDa": o.delivery_fee_da, "codDa": o.parcel.cod_amount_da,
     }
 
 

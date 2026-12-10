@@ -9,6 +9,10 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   outputFileTracingRoot: root,
+  output: "standalone",
+  async rewrites() {
+    return [{ source: "/api/:path*", destination: `${process.env.API_ORIGIN ?? "http://localhost:8010"}/api/:path*` }];
+  },
   turbopack: {
     root,
     rules: {

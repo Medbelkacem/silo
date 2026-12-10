@@ -12,16 +12,16 @@ export function PublicHeader() {
   const session = useSession();
   return (
     <header className="border-b border-hairline bg-white">
-      <div className="mx-auto flex h-16 max-w-[1180px] items-center justify-between gap-3 px-4 desk:px-8">
+      <div className="mx-auto flex h-16 max-w-[1180px] items-center justify-between gap-3 px-4 md:px-6 nav:px-8">
         <Link href="/" aria-label="Silo"><Logo size={32} /></Link>
         <div className="flex items-center gap-1 desk:gap-2">
           <LocaleSwitch label="desktop" />
           {session.data ? (
-            <ButtonLink href={homeFor(session.data)} variant="strong" size="sm">{session.data.org?.name ?? t("continue")}</ButtonLink>
+            <span className="hidden md:block"><ButtonLink href={homeFor(session.data)} variant="strong" size="sm">{session.data.org?.name ?? t("continue")}</ButtonLink></span>
           ) : (
             <>
-              <ButtonLink href="/login" variant="ghost" size="sm">{t("signIn")}</ButtonLink>
-              <span className="hidden min-[440px]:block"><ButtonLink href="/signup" variant="strong" size="sm">{t("signUp")}</ButtonLink></span>
+              <span className="hidden md:block"><ButtonLink href="/login" variant="ghost" size="sm">{t("signIn")}</ButtonLink></span>
+              <span className="hidden md:block"><ButtonLink href="/signup" variant="strong" size="sm">{t("signUp")}</ButtonLink></span>
             </>
           )}
         </div>

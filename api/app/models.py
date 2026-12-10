@@ -38,6 +38,7 @@ class User(TimeMixin, Base):
     name: Mapped[str] = mapped_column(String(80))
     phone: Mapped[str | None] = mapped_column(String(10))
     is_admin: Mapped[bool] = mapped_column(Boolean, default=False)
+    is_courier: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     active_org_id: Mapped[str | None] = mapped_column(ForeignKey("organizations.id", ondelete="SET NULL"))
 
 

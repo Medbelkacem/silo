@@ -1,15 +1,12 @@
 "use client";
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { Button, ButtonLink } from "@/components/ui/Button";
-import { useAddRole } from "@/lib/api/hooks";
+import { ButtonLink } from "@/components/ui/Button";
 import type { Session } from "@/lib/api/types";
-import { formatPhone } from "@/lib/format";
-import { AREA_ROLE, type Area } from "@/lib/nav";
+import { homeFor, type Area } from "@/lib/nav";
 
 export function AreaGuard({ area, session, allowed, children }: { area: Area; session: Session; allowed: boolean; children: ReactNode }) {
   const t = useTranslations();
-  const addRole = useAddRole();
   if (allowed) return <>{children}</>;
 
   const box = (title: string, body: ReactNode, action?: ReactNode) => (
@@ -21,15 +18,5 @@ export function AreaGuard({ area, session, allowed, children }: { area: Area; se
   );
 
   if (area === "a") return box(t("common.notFoundTitle"), t("guard.adminOnly"), <ButtonLink href="/" variant="secondary">{t("common.home")}</ButtonLink>);
-  if (area === "k")
-    return box(t("guard.courierUnlinkedTitle"), t("guard.courierUnlinkedBody", { phone: formatPhone(session.user.phone) }));
-  if (!session.org) return box(t("guard.noOrgTitle"), t("guard.noOrgBody"), <ButtonLink href="/signup?step=profile">{t("guard.finishSignup")}</ButtonLink>);
-
-  const role = AREA_ROLE[area] as "buyer" | "seller" | "host" | "company";
-  const roleName = t(`roles.${role}`);
-  return box(
-    t("guard.noRoleTitle"),
-    t("guard.noRoleBody", { org: session.org.name, role: roleName }),
-    <Button disabled={addRole.isPending} onClick={() => addRole.mutate(role)}>{t("guard.addRole", { role: roleName })}</Button>,
-  );
+  return box(t("guard.wrongAreaTitle"), t("guard.wrongAreaBody"), <ButtonLink href={homeFor(session)}>{t("guard.goHome")}</ButtonLink>);
 }

@@ -1,5 +1,5 @@
-import { ComingPage } from "@/components/shell/DetailPage";
+import { NewProductForm } from "@/components/seller/Products";
 
 export default function Page() {
-  return <ComingPage id="s.productNew" milestone={2} back="/s/products" />;
+  return <NewProductForm />;
 }

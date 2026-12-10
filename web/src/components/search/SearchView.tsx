@@ -45,7 +45,6 @@ export function SearchView({ basePath }: { basePath?: string }) {
         : api("/search/spaces", { query: { q, ...values }, schema: Page(SpaceHit) }),
   });
 
-  const requestHref = `/b/requests/new?${new URLSearchParams({ kind: tab === "products" ? "product" : "space", ...(q ? { q } : {}), ...(values.wilaya ? { wilaya: values.wilaya } : {}), ...(values.category ? { category: values.category } : {}) })}`;
 
   const filtersForm =
     tab === "products" ? <ProductFiltersForm values={values} set={set} /> : <SpaceFiltersForm values={values} set={set} />;
@@ -85,12 +84,12 @@ export function SearchView({ basePath }: { basePath?: string }) {
             <ErrorState onRetry={() => query.refetch()} />
           ) : query.data.items.length === 0 ? (
             !q && !activeFilters ? (
-              <EmptyState text={t("emptyNoQuery")} />
+              <EmptyState text={t("emptyCatalog")} />
             ) : (
               <div className="flex flex-col items-start gap-3 py-6">
                 <p className="text-lg font-extrabold">{tab === "products" ? t("emptyProductsTitle") : t("emptySpacesTitle")}</p>
                 <p className="max-w-[52ch] text-[15px] leading-6 text-muted">{tab === "products" ? t("emptyProductsBody") : t("emptySpacesBody")}</p>
-                <ButtonLink href={requestHref} variant="strong">{t("postRequest")}</ButtonLink>
+                <ButtonLink href={`/search?tab=${tab}`} variant="strong">{t("seeAll")}</ButtonLink>
               </div>
             )
           ) : (

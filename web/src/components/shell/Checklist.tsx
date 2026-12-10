@@ -6,11 +6,12 @@ import clsx from "clsx";
 import { Chip } from "@/components/ui/Chip";
 import { PageHeader } from "@/components/ui/States";
 import { useList, useSession } from "@/lib/api/hooks";
+import { VerificationBox } from "./OrgProfile";
 
 type Step = { key: string; title: string; body: string; href: string; done: boolean };
 
 /** Onboarding checklist for sellers and hosts: verify, add, publish. */
-export function Checklist({ kind }: { kind: "seller" | "host" }) {
+export function Checklist({ kind, embedded }: { kind: "seller" | "host"; embedded?: boolean }) {
   const t = useTranslations("checklist");
   const tn = useTranslations("nav");
   const session = useSession();
@@ -33,10 +34,11 @@ export function Checklist({ kind }: { kind: "seller" | "host" }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
+      {embedded ? null : <PageHeader
         title={tn(kind === "seller" ? "s.home" : "h.home")}
         actions={org ? <Chip tone={verified ? "delivered" : org.verification === "PENDING" ? "pending" : org.verification === "REJECTED" ? "failed" : "neutral"}>{t(`status.${org.verification}`)}</Chip> : null}
-      />
+      />}
+      <VerificationBox />
       <section className="flex flex-col">
         <h2 className="pb-3 text-xs font-bold uppercase tracking-[.5px] text-muted">{t("title")}</h2>
         <ol className="flex flex-col border-t border-hairline">
