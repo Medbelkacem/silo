@@ -2,15 +2,27 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "services": {
     "web": {
-      "root": "web"
+      "root": "web",
+      "framework": "nextjs"
     },
     "api": {
       "root": "api",
-      "entrypoint": "main:app"
+      "entrypoint": "main:app",
+      "framework": "fastapi"
     }
   },
   "rewrites": [
-    { "source": "/api/(.*)", "destination": { "service": "api" } },
-    { "source": "/(.*)", "destination": { "service": "web" } }
+    {
+      "source": "/api/(.*)",
+      "destination": {
+        "service": "api"
+      }
+    },
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "web"
+      }
+    }
   ]
 }
