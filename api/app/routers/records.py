@@ -29,20 +29,22 @@ MIN_RATINGS = 3
 
 # ------------------------------------------------------------------ settlements
 
-def create_order_lines(db, o: Order, collected: int, gap_reason: str | None) -> None:
-    """After delivery: the company holds the cash. It owes the seller the wholesale total and, in drop-shipping,
+def create_order_lines(db, o: Order, collected: int, gap_reason: str | None, holder_org_id: str | None = None) -> None:
+    """After delivery: whoever holds the cash (the company via its courier, or the pickup point) pays the others.
+    Historical note: the company holds the cash. It owes the seller the wholesale total and, in drop-shipping,
     the buyer's margin; it keeps its delivery fee. A collection gap lands on the buyer margin line, with its reason."""
     company, seller, buyer = o.company_org_id, o.seller_org_id, o.buyer_org_id
+    holder = holder_org_id or company
     if o.goods_total_da:
-        db.add(SettlementLine(order_id=o.id, party_org_id=seller, payer_org_id=company, kind="SELLER", amount_da=o.goods_total_da,
+        db.add(SettlementLine(order_id=o.id, party_org_id=seller, payer_org_id=holder, kind="SELLER", amount_da=o.goods_total_da,
                               note=f"Commande {o.number}"))
-    db.add(SettlementLine(order_id=o.id, party_org_id=company, payer_org_id=company, kind="COMPANY", amount_da=o.delivery_fee_da,
-                          note="Frais de livraison retenus sur l'encaissement"))
+    db.add(SettlementLine(order_id=o.id, party_org_id=company, payer_org_id=holder, kind="COMPANY", amount_da=o.delivery_fee_da,
+                          note="Frais de livraison retenus sur l'encaissement" if holder == company else "Frais de livraison (encaissé au point de retrait)"))
     if o.destination == "CUSTOMER":
         margin = collected - o.goods_total_da - o.delivery_fee_da
         label = "Vente" if o.buyer_org_id == o.seller_org_id else "Marge revendeur"
         note = f"{label}, commande {o.number}" + (f" (écart : {gap_reason})" if gap_reason else "")
-        db.add(SettlementLine(order_id=o.id, party_org_id=buyer, payer_org_id=company, kind="BUYER_MARGIN", amount_da=margin, note=note))
+        db.add(SettlementLine(order_id=o.id, party_org_id=buyer, payer_org_id=holder, kind="BUYER_MARGIN", amount_da=margin, note=note))
     elif gap_reason:
         db.add(SettlementLine(order_id=o.id, party_org_id=company, payer_org_id=buyer, kind="SELLER",
                               amount_da=o.goods_total_da + o.delivery_fee_da - collected, note=f"Écart à l'encaissement : {gap_reason}"))

@@ -41,7 +41,7 @@ class ProductIn(In):
     description: str = Field(default="", max_length=4000)
     brand: str = Field(default="", max_length=80)
     category_id: str
-    photo_url: str | None = Field(default=None, max_length=500, pattern=r"^https://")
+    photo_url: str | None = Field(default=None, max_length=500, pattern=r"^(https://|/api/media/[0-9a-f]{32}$)")
     weight_g: int = Field(default=0, ge=0)
     contents: str = Field(default="", max_length=200)
     unit: str = Field(default="piece", max_length=20)
@@ -104,11 +104,12 @@ def user_out(u: User) -> dict:
 
 def space_public(s: Space) -> dict:
     return {
-        "id": s.id, "title": s.title, "description": s.description, "photo": s.photo_url,
+        "id": s.id, "title": s.title, "description": s.description, "photo": (s.photos or [None])[0] or s.photo_url,
         "host": {"id": s.host.id, "name": s.host.name, "verified": s.host.verification == "VERIFIED"},
         "type": s.type, "surfaceM2": s.surface_m2, "palletPositions": s.pallet_positions,
         "pricePerMonthDa": s.price_per_month_da, "services": list(s.services or []), "wilaya": s.wilaya,
         "commune": s.commune, "minTermMonths": s.min_term_months, "distanceKm": None, "geo": point(s.wilaya, s.id),
+        "photos": list(s.photos or []),
     }
 
 
@@ -138,17 +139,18 @@ def offer_out(o: Order) -> dict:
     }
 
 
-def order_out(o: Order, *, viewer: Literal["buyer", "seller", "host", "company", "courier"]) -> dict:
+def order_out(o: Order, *, viewer: Literal["buyer", "seller", "host", "counter", "company", "courier"]) -> dict:
     """Rule 6: in drop-shipping the end customer's phone and address are hidden from the seller.
     Rule 7: the pickup address is revealed once the order is confirmed."""
     direct = o.buyer_org_id == o.seller_org_id  # seller shipping its own stock to its own customer
     # The warehouse owner preparing a parcel never sees the end customer's name, phone or address.
-    hide_customer = viewer == "host" or (viewer == "seller" and o.destination == "CUSTOMER" and not direct)
+    hide_customer = viewer in ("host", "counter") or (viewer == "seller" and o.destination == "CUSTOMER" and not direct)
+    show_name = not hide_customer or viewer == "counter"  # the pickup counter calls the customer by name, nothing more
     show_pickup = viewer in ("seller", "company", "courier") or o.status not in ("PLACED", "REJECTED", "CANCELLED")
     return {
         "id": o.id, "number": o.number, "status": o.status, "createdAt": o.created_at.isoformat(), "direct": direct,
         "destination": o.destination,
-        "recipientName": None if hide_customer else o.recipient_name,
+        "recipientName": o.recipient_name if show_name else None,
         "recipientPhone": None if hide_customer else o.recipient_phone,
         "address": None if hide_customer else o.address,
         "landmark": None if hide_customer else o.landmark,
@@ -165,5 +167,8 @@ def order_out(o: Order, *, viewer: Literal["buyer", "seller", "host", "company",
             "wilaya": o.location.wilaya, "commune": o.location.commune, "name": o.location.name,
             "address": o.location.address if show_pickup else None,
         },
-        "parcel": parcel_out(o.parcel, show_contact=viewer != "seller"),
+        "parcel": parcel_out(o.parcel, show_contact=viewer not in ("seller", "host", "counter")),
+        "pickupPoint": {"id": o.pickup_point.id, "name": o.pickup_point.name, "commune": o.pickup_point.commune,
+                        "wilaya": o.pickup_point.wilaya, "address": o.pickup_point.address, "hours": o.pickup_point.hours}
+        if o.pickup_point else None,
     }

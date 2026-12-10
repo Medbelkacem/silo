@@ -14,6 +14,7 @@ from ..models import (
     Order,
     Organization,
     Parcel,
+    PickupPoint,
     Product,
     Request,
     RequestMatch,
@@ -108,6 +109,10 @@ def host(ctx: Auth):
         "feesDueDa": _sum(db, SettlementLine.amount_da, SettlementLine.party_org_id == org.id, SettlementLine.status == "DUE"),
         "incomingRequests": _count(db, select(Request.id).join(RequestMatch).where(RequestMatch.org_id == org.id, RequestMatch.muted.is_(False),
                                                                                   Request.status.in_(["OPEN", "MATCHED"]))),
+        "pickupReady": _count(db, select(Parcel.id).join(Order).join(PickupPoint, PickupPoint.id == Order.pickup_point_id)
+                              .where(PickupPoint.host_org_id == org.id, Parcel.status == "AT_PICKUP_POINT")),
+        "pickupIncoming": _count(db, select(Parcel.id).join(Order).join(PickupPoint, PickupPoint.id == Order.pickup_point_id)
+                                 .where(PickupPoint.host_org_id == org.id, Parcel.status.in_(["PICKED_UP", "OUT_FOR_DELIVERY"]))),
         "toPrepare": _count(db, select(Order.id).join(StockLocation, StockLocation.id == Order.location_id).join(Space, Space.id == StockLocation.space_id)
                             .where(Space.host_org_id == org.id, Order.status == "CONFIRMED")),
     }

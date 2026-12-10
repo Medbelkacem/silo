@@ -62,6 +62,10 @@ def track(token: str, db: Db):
         "codDa": p.cod_amount_da, "company": o.company.name,
         "courier": p.courier.name.split(" ")[0] if p.courier and p.status == "OUT_FOR_DELIVERY" else None,
         # Rule 5: the code is shown only while the parcel is out for delivery.
-        "code": delivery_code(p.id, p.failed_attempts + 1) if p.status == "OUT_FOR_DELIVERY" and not p.code_locked else None,
+        "code": delivery_code(p.id, p.failed_attempts + 1)
+        if not p.code_locked and (p.status == "AT_PICKUP_POINT" or (p.status == "OUT_FOR_DELIVERY" and not o.pickup_point_id)) else None,
+        "pickupPoint": {"name": o.pickup_point.name, "address": o.pickup_point.address, "commune": o.pickup_point.commune,
+                        "wilaya": o.pickup_point.wilaya, "hours": o.pickup_point.hours, "phone": o.pickup_point.phone or None}
+        if o.pickup_point else None,
         "events": [{"action": e.action, "at": e.at.isoformat()} for e in events],
     }

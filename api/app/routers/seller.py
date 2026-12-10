@@ -1,5 +1,7 @@
 """Seller: private inventory (products and stock by location), deliveries from stock to customers, returns."""
 
+import re
+
 from fastapi import APIRouter
 from pydantic import Field
 from sqlalchemy import select
@@ -7,7 +9,7 @@ from sqlalchemy import select
 from ..delivery import quotes
 from ..deps import Auth, err
 from ..events import record
-from ..models import Category, Order, OrderItem, Parcel, Product, StockLevel, StockLocation
+from ..models import Category, Order, OrderItem, Parcel, PickupPoint, Product, StockLevel, StockLocation
 from ..schemas import In, ProductIn, StockIn, order_out
 from ..security import order_number, tracking_code, tracking_token
 from ..services import move_order, move_parcel, release, reserve, restore
@@ -127,10 +129,11 @@ class ShipmentIn(In):
     recipient_name: str = Field(min_length=2, max_length=120)
     recipient_phone: str = Field(pattern=r"^0[567]\d{8}$")
     wilaya: int = Field(ge=1, le=58)
-    commune: str = Field(min_length=2, max_length=80)
-    address: str = Field(min_length=4, max_length=240)
     landmark: str = Field(default="", max_length=160)
     price_da: int = Field(ge=0, le=10**9)  # what the customer pays for the goods, in cash on delivery
+    pickup_point_id: str | None = None  # deliver to a pickup point instead of the customer's address
+    address: str = Field(default="", max_length=240)
+    commune: str = Field(default="", max_length=80)
 
 
 def _own_shipment(ctx, sid: str) -> Order:
@@ -152,13 +155,23 @@ def create_shipment(body: ShipmentIn, ctx: Auth):
     org = ctx.require_org("seller")
     db = ctx.db
     p = _own_product(ctx, body.product_id)
+    point = None
+    if body.pickup_point_id:
+        point = db.get(PickupPoint, body.pickup_point_id)
+        if not point or not point.active or point.host.verification != "VERIFIED" or point.wilaya != body.wilaya:
+            raise err(422, "bad_point", "Point de retrait indisponible dans cette wilaya")
+        commune, address, landmark = point.commune, point.address, f"Point de retrait : {point.name}"
+    else:
+        if len(body.commune.strip()) < 2 or len(body.address.strip()) < 4:
+            raise err(422, "address_required", "Adresse du client requise")
+        commune, address, landmark = body.commune, body.address, body.landmark
     q = next((x for x in quotes(db, p, body.qty, body.wilaya) if x["companyId"] == body.company_org_id), None)
     if not q:
         raise err(422, "no_delivery", "Cette société ne livre pas cette destination depuis votre stock, ou le stock est insuffisant")
     o = Order(
         number=order_number(), buyer_org_id=org.id, seller_org_id=org.id, company_org_id=body.company_org_id,
         location_id=q["locationId"], destination="CUSTOMER", recipient_name=body.recipient_name, recipient_phone=body.recipient_phone,
-        wilaya=body.wilaya, commune=body.commune, address=body.address, landmark=body.landmark,
+        wilaya=body.wilaya, commune=commune, address=address, landmark=landmark, pickup_point_id=point.id if point else None,
         goods_total_da=0, delivery_fee_da=q["feeDa"], resale_total_da=body.price_da,
         items=[OrderItem(product_id=p.id, product_name=p.name, qty=body.qty, unit_price_da=round(body.price_da / body.qty))],
     )
@@ -228,4 +241,46 @@ def customers(ctx: Auth):
         c = seen.setdefault(o.recipient_phone, {"id": o.recipient_phone, "name": o.recipient_name, "phone": o.recipient_phone,
                                                 "wilaya": o.wilaya, "commune": o.commune, "address": o.address, "orders": 0})
         c["orders"] += 1
+    for c in seen.values():
+        c["reliability"] = reliability_of(ctx.db, c["phone"])
     return {"items": list(seen.values()), "total": len(seen)}
+
+
+class PhotoIn(In):
+    photo_url: str | None = None
+
+
+@router.post("/products/{pid}/photo")
+def set_photo(pid: str, body: PhotoIn, ctx: Auth):
+    from .media import check_urls
+
+    p = _own_product(ctx, pid)
+    p.photo_url = check_urls(ctx, [body.photo_url])[0] if body.photo_url else None
+    ctx.db.commit()
+    return product_out(ctx.db, p)
+
+
+def reliability_of(db, phone: str) -> dict:
+    """Delivery history of a phone number across the whole platform (counts only, never who sent what)."""
+    rows = db.execute(select(Parcel.status, Parcel.failed_attempts).join(Order).where(Order.recipient_phone == phone)).all()
+    delivered = sum(1 for r in rows if r.status == "DELIVERED")
+    returned = sum(1 for r in rows if r.status in ("RETURN_IN_TRANSIT", "RETURNED"))
+    failed = sum(r.failed_attempts for r in rows)
+    done = delivered + returned
+    if done == 0:
+        level = "NEW"
+    elif returned >= 2 or (done >= 2 and returned / done >= 0.5):
+        level = "RISKY"
+    elif returned == 0 and delivered >= 1:
+        level = "RELIABLE"
+    else:
+        level = "MIXED"
+    return {"delivered": delivered, "returned": returned, "failedAttempts": failed, "level": level}
+
+
+@router.get("/customers/reliability")
+def reliability(ctx: Auth, phone: str):
+    ctx.require_org("seller")
+    if not re.fullmatch(r"0[567]\d{8}", phone):
+        raise err(422, "bad_phone", "Numéro invalide")
+    return reliability_of(ctx.db, phone)

@@ -12,8 +12,10 @@ ORDER = {
 PARCEL = {
     "CREATED": {"ASSIGNED", "CANCELLED"},
     "ASSIGNED": {"PICKED_UP", "CREATED", "CANCELLED"},
-    "PICKED_UP": {"OUT_FOR_DELIVERY"},
-    "OUT_FOR_DELIVERY": {"DELIVERED", "DELIVERY_FAILED"},
+    "PICKED_UP": {"OUT_FOR_DELIVERY", "AT_PICKUP_POINT"},
+    "OUT_FOR_DELIVERY": {"DELIVERED", "DELIVERY_FAILED", "AT_PICKUP_POINT"},
+    # Pickup point: the counter scans the parcel in; the customer collects it with the code, or it goes back.
+    "AT_PICKUP_POINT": {"DELIVERED", "RETURN_IN_TRANSIT"},
     "DELIVERY_FAILED": {"OUT_FOR_DELIVERY", "RETURN_IN_TRANSIT"},
     "RETURN_IN_TRANSIT": {"RETURNED"},
     "DELIVERED": set(), "RETURNED": set(), "CANCELLED": set(),

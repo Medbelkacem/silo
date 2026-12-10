@@ -110,8 +110,11 @@ def start(pid: str, ctx: Auth):
     p.code_attempts = 0
     p.code_locked = False
     # Rule 5: the SMS never carries the code; it points to the tracking page, which shows it while out for delivery.
-    send_sms(ctx.db, p.order.recipient_phone, f"Silo : votre colis {p.tracking_code} arrive aujourd'hui. Votre code de remise : {tracking_url(p.tracking_token)}",
-             "OUT_FOR_DELIVERY", p.id)
+    # Parcels going to a pickup point get their SMS when the counter scans them in.
+    if not p.order.pickup_point_id:
+        send_sms(ctx.db, p.order.recipient_phone,
+                 f"Silo : votre colis {p.tracking_code} arrive aujourd'hui. Votre code de remise : {tracking_url(p.tracking_token)}",
+                 "OUT_FOR_DELIVERY", p.id)
     ctx.db.commit()
     return mission_out(p)
 
@@ -122,6 +125,8 @@ def deliver(pid: str, body: DeliverIn, ctx: Auth):
     db = ctx.db
     if p.status != "OUT_FOR_DELIVERY":
         raise err(409, "bad_state", "Le colis n'est pas en livraison")
+    if p.order.pickup_point_id:
+        raise err(409, "pickup_point", "Ce colis se dépose au point de retrait : le client le retire là-bas avec son code")
     if p.code_locked:
         raise err(423, "code_locked", "Code bloqué après 3 essais. Demandez à votre société de le débloquer.")
     if code_hash(p.id, body.code) != p.code_hash:
@@ -164,7 +169,7 @@ def fail(pid: str, body: FailIn, ctx: Auth):
 @router.get("/cash")
 def cash(ctx: Auth):
     rows = ctx.db.scalars(select(Parcel).where(Parcel.courier_user_id == ctx.user.id, Parcel.status == "DELIVERED",
-                                               Parcel.cash_received_at.is_(None))).unique().all()
+                                               Parcel.collected_by_org_id.is_(None), Parcel.cash_received_at.is_(None))).unique().all()
     items = [{"id": p.id, "trackingCode": p.tracking_code, "collectedDa": p.collected_da, "codDa": p.cod_amount_da,
               "company": p.order.company.name} for p in rows]
     return {"items": items, "total": len(items), "sumDa": sum(i["collectedDa"] or 0 for i in items)}

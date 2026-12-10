@@ -12,6 +12,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Integer,
+    LargeBinary,
     String,
     Text,
     UniqueConstraint,
@@ -140,6 +141,7 @@ class Space(TimeMixin, Base):
     pallet_positions: Mapped[int | None] = mapped_column(Integer)
     price_per_month_da: Mapped[int] = mapped_column(BigInteger)
     services: Mapped[list[str]] = mapped_column(ARRAY(String(20)), default=list)
+    photos: Mapped[list[str]] = mapped_column(ARRAY(String(80)), default=list, server_default="{}")
     min_term_months: Mapped[int] = mapped_column(Integer, default=1)
     status: Mapped[str] = mapped_column(String(12), default="DRAFT")
     is_demo: Mapped[bool] = mapped_column(Boolean, default=False)
@@ -178,11 +180,13 @@ class Order(TimeMixin, Base):
     delivery_fee_da: Mapped[int] = mapped_column(BigInteger)
     resale_total_da: Mapped[int | None] = mapped_column(BigInteger)
     reject_reason: Mapped[str | None] = mapped_column(String(200))
+    pickup_point_id: Mapped[str | None] = mapped_column(ForeignKey("pickup_points.id"))  # delivered to a pickup point instead of home
     items: Mapped[list["OrderItem"]] = relationship(cascade="all, delete-orphan", lazy="selectin")
     buyer: Mapped[Organization] = relationship(foreign_keys=[buyer_org_id], lazy="joined")
     seller: Mapped[Organization] = relationship(foreign_keys=[seller_org_id], lazy="joined")
     company: Mapped[Organization] = relationship(foreign_keys=[company_org_id], lazy="joined")
     location: Mapped[StockLocation] = relationship(lazy="joined")
+    pickup_point: Mapped["PickupPoint | None"] = relationship(lazy="joined")
     parcel: Mapped["Parcel | None"] = relationship(back_populates="order", lazy="joined", uselist=False)
 
 
@@ -213,6 +217,7 @@ class Parcel(TimeMixin, Base):
     collected_da: Mapped[int | None] = mapped_column(BigInteger)
     collection_gap_reason: Mapped[str | None] = mapped_column(String(40))
     cash_received_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    collected_by_org_id: Mapped[str | None] = mapped_column(ForeignKey("organizations.id"))  # pickup point that took the cash
     order: Mapped[Order] = relationship(back_populates="parcel", lazy="joined")
     courier: Mapped[User | None] = relationship(lazy="joined")
 
@@ -394,3 +399,30 @@ class SmsMessage(TimeMixin, Base):
     provider: Mapped[str] = mapped_column(String(20))
     status: Mapped[str] = mapped_column(String(10), default="SENT")
     parcel_id: Mapped[str | None] = mapped_column(String(32), index=True)
+
+
+class Media(TimeMixin, Base):
+    """An uploaded image (photos of spaces and products), resized in the browser and checked server-side."""
+
+    __tablename__ = "media"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=uid)
+    owner_user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    content_type: Mapped[str] = mapped_column(String(20))
+    size: Mapped[int] = mapped_column(Integer)
+    data: Mapped[bytes] = mapped_column(LargeBinary)
+
+
+class PickupPoint(TimeMixin, Base):
+    """A shop or warehouse counter where customers collect parcels with their code (run by a stock owner)."""
+
+    __tablename__ = "pickup_points"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=uid)
+    host_org_id: Mapped[str] = mapped_column(ForeignKey("organizations.id"), index=True)
+    name: Mapped[str] = mapped_column(String(120))
+    wilaya: Mapped[int] = mapped_column(Integer, index=True)
+    commune: Mapped[str] = mapped_column(String(80))
+    address: Mapped[str] = mapped_column(String(240))  # public: customers must find it
+    hours: Mapped[str] = mapped_column(String(120), default="")
+    phone: Mapped[str] = mapped_column(String(10), default="")
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    host: Mapped[Organization] = relationship(lazy="joined")

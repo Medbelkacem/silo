@@ -27,6 +27,7 @@ class SpaceIn(In):
     pallet_positions: int | None = Field(default=None, gt=0)
     price_per_month_da: int = Field(ge=0, le=10**9)
     services: list[str] = Field(default_factory=list)
+    photos: list[str] = Field(default_factory=list, max_length=8)
     min_term_months: int = Field(default=1, ge=1, le=120)
     publish: bool = True
 
@@ -49,7 +50,10 @@ def create(body: SpaceIn, ctx: Auth):
         raise err(422, "size_required", "Indiquez une surface ou un nombre de palettes")
     if set(body.services) - SERVICES:
         raise err(422, "bad_service", "Service inconnu")
+    from .media import check_urls
+
     data = body.model_dump(exclude={"publish"})
+    data["photos"] = check_urls(ctx, body.photos)
     s = Space(host_org_id=org.id, status="PUBLISHED" if body.publish and org.verification == "VERIFIED" else "DRAFT", **data)
     ctx.db.add(s)
     ctx.db.flush()
@@ -76,5 +80,23 @@ def status(sid: str, body: StatusIn, ctx: Auth):
     if body.status == "PUBLISHED" and s.status != "PUBLISHED":
         alert_new_listing(ctx.db, space=s)
     s.status = body.status
+    ctx.db.commit()
+    return out(s)
+
+
+class PhotosIn(In):
+    photos: list[str] = Field(max_length=8)
+
+
+@router.post("/spaces/{sid}/photos")
+def set_photos(sid: str, body: PhotosIn, ctx: Auth):
+    from .media import check_urls
+
+    org = ctx.require_org("host")
+    s = ctx.db.get(Space, sid)
+    if not s or s.host_org_id != org.id:
+        raise err(404, "not_found", "Espace introuvable")
+    s.photos = check_urls(ctx, body.photos)
+    record(ctx.db, "space", s.id, "PHOTOS_UPDATED", ctx.user.id, {"count": len(s.photos)})
     ctx.db.commit()
     return out(s)

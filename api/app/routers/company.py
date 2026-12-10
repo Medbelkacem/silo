@@ -67,7 +67,7 @@ def unlock(pid: str, ctx: Auth):
 @router.post("/parcels/{pid}/cash-received")
 def cash_received(pid: str, ctx: Auth):
     p = _parcel(ctx, pid)
-    if p.status != "DELIVERED" or p.cash_received_at:
+    if p.status != "DELIVERED" or p.cash_received_at or p.collected_by_org_id:
         raise err(409, "bad_state", "Rien à recevoir pour ce colis")
     p.cash_received_at = datetime.now(UTC)
     record(ctx.db, "parcel", p.id, "CASH_RECEIVED", ctx.user.id, {"amount": p.collected_da})
@@ -170,6 +170,8 @@ def cash(ctx: Auth):
     rows = ctx.db.scalars(select(Parcel).where(Parcel.company_org_id == org.id, Parcel.status == "DELIVERED").order_by(Parcel.created_at.desc())).unique().all()
     by: dict[str, dict] = {}
     for p in rows:
+        if p.collected_by_org_id:  # collected at a pickup point: settled through settlement lines, not handed over by a courier
+            continue
         key = p.courier_user_id or "-"
         c = by.setdefault(key, {"id": key, "courier": p.courier.name if p.courier else "", "pendingDa": 0, "receivedDa": 0, "parcels": []})
         amt = p.collected_da or 0
