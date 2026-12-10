@@ -29,7 +29,7 @@ export function OrgProfile() {
   const s = useSession().data;
   const org = s?.org;
   if (!org) return null;
-  const roles = [org.isBuyer && "buyer", org.isSeller && "seller", org.isHost && "host", org.isCompany && "company"].filter(Boolean) as string[];
+  const roles = [org.isSeller && "seller", org.isHost && "host", org.isCompany && "company"].filter(Boolean) as string[];
   const tone = org.verification === "VERIFIED" ? "delivered" : org.verification === "PENDING" ? "pending" : org.verification === "REJECTED" ? "failed" : "neutral";
   return (
     <div className="flex max-w-[720px] flex-col gap-6">

@@ -13,7 +13,7 @@ import { RoleFlag } from "@/lib/api/types";
 import { homeFor } from "@/lib/nav";
 import { WILAYAS } from "@/lib/ref/wilayas";
 
-const ROLES: RoleFlag[] = ["buyer", "seller", "host", "company", "courier"];
+const ROLES: RoleFlag[] = ["seller", "host", "company", "courier"];
 
 export function SignupFlow() {
   const t = useTranslations();

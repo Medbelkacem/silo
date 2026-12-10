@@ -19,7 +19,7 @@ const SpacesPage = z.object({ items: z.array(SpaceDetail), total: z.number() });
 
 export function HostSpaces() {
   const t = useTranslations("hostSpaces");
-  const tsel = useTranslations("sellerProducts");
+  const tsel = useTranslations("hostSpaces");
   const locale = useLocale();
   const q = useTyped("/host/spaces", SpacesPage);
   const act = useAction();
@@ -56,7 +56,7 @@ export function NewSpaceForm() {
   const tsp = useTranslations("space");
   const ts = useTranslations("search");
   const tc = useTranslations("common");
-  const tsel = useTranslations("sellerProducts");
+  const tsel = useTranslations("hostSpaces");
   const locale = useLocale();
   const router = useRouter();
   const org = useSession().data?.org;

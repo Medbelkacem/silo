@@ -1,33 +1,26 @@
 import type { LucideIcon } from "lucide-react";
 import {
-  ArrowLeftRight, Banknote, MessageSquare, Bookmark, Boxes, CalendarCheck, ClipboardList, Flag, FolderTree, Home, Inbox, Megaphone, Package, Scale,
-  ScanLine, ScrollText, Send, ShieldCheck, Store, Tag, Truck, Users, Wallet, Warehouse,
+  ArrowLeftRight, Banknote, MessageSquare, Bookmark, Boxes, CalendarCheck, ClipboardList, Flag, FolderTree, Home, Inbox, Megaphone, Scale,
+  ScanLine, ScrollText, Search, Send, ShieldCheck, Store, Tag, Truck, Users, Wallet, Warehouse,
 } from "lucide-react";
 import type { Session } from "@/lib/api/types";
 
-export type Area = "b" | "s" | "h" | "c" | "k" | "a";
+export type Area = "s" | "h" | "c" | "k" | "a";
 export type NavItem = { id: string; href: string; icon: LucideIcon; primary?: boolean };
 
-export const AREA_ORDER: Area[] = ["b", "s", "h", "c", "k", "a"];
+export const AREA_ORDER: Area[] = ["s", "h", "c", "k", "a"];
 
 export const NAV: Record<Area, NavItem[]> = {
-  b: [
-    { id: "b.home", href: "/b", icon: Home, primary: true },
-    { id: "b.orders", href: "/b/orders", icon: Package, primary: true },
-    { id: "b.requests", href: "/b/requests", icon: Megaphone, primary: true },
-    { id: "b.bookings", href: "/b/bookings", icon: Warehouse, primary: true },
-    { id: "b.customers", href: "/b/customers", icon: Users },
-    { id: "b.saved", href: "/b/saved", icon: Bookmark },
-    { id: "b.settlements", href: "/b/settlements", icon: Wallet },
-  ],
   s: [
     { id: "s.home", href: "/s", icon: Home, primary: true },
+    { id: "s.shipments", href: "/s/shipments", icon: Truck, primary: true },
     { id: "s.products", href: "/s/products", icon: Boxes, primary: true },
-    { id: "s.orders", href: "/s/orders", icon: Package, primary: true },
-    { id: "s.requests", href: "/s/requests", icon: Inbox, primary: true },
-    { id: "s.offers", href: "/s/offers", icon: Send },
-    { id: "s.bookings", href: "/s/bookings", icon: Warehouse },
+    { id: "s.bookings", href: "/s/bookings", icon: Warehouse, primary: true },
+    { id: "s.search", href: "/search", icon: Search },
     { id: "s.transfers", href: "/s/transfers", icon: ArrowLeftRight },
+    { id: "s.requests", href: "/s/requests", icon: Megaphone },
+    { id: "s.customers", href: "/s/customers", icon: Users },
+    { id: "s.saved", href: "/s/saved", icon: Bookmark },
     { id: "s.settlements", href: "/s/settlements", icon: Wallet },
     { id: "s.profile", href: "/s/profile", icon: Store },
   ],
@@ -67,15 +60,14 @@ export const NAV: Record<Area, NavItem[]> = {
 };
 
 /** Which role flag an area needs. */
-export const AREA_ROLE: Record<Area, "buyer" | "seller" | "host" | "company" | "courier" | "admin"> = {
-  b: "buyer", s: "seller", h: "host", c: "company", k: "courier", a: "admin",
+export const AREA_ROLE: Record<Area, "seller" | "host" | "company" | "courier" | "admin"> = {
+  s: "seller", h: "host", c: "company", k: "courier", a: "admin",
 };
 
 export function hasArea(session: Session | null | undefined, area: Area): boolean {
   if (!session) return false;
   const o = session.org;
   switch (area) {
-    case "b": return !!o?.isBuyer;
     case "s": return !!o?.isSeller;
     case "h": return !!o?.isHost;
     case "c": return !!o?.isCompany;

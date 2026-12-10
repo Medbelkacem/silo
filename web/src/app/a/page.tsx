@@ -33,7 +33,7 @@ export default function Verifications() {
                 <p className="text-[15px] font-bold">{o.name}</p>
                 <p className="text-sm text-muted">{wilayaName(o.wilaya, locale)} · {fmtDate(o.createdAt, locale)}</p>
                 <div className="flex flex-wrap gap-1.5">
-                  {(["buyer", "seller", "host", "company"] as const).filter((r) => o[`is${r[0].toUpperCase()}${r.slice(1)}` as "isBuyer"]).map((r) => <Chip key={r}>{t(`roles.${r}`)}</Chip>)}
+                  {(["seller", "host", "company"] as const).filter((r) => o[`is${r[0].toUpperCase()}${r.slice(1)}` as "isBuyer"]).map((r) => <Chip key={r}>{t(`roles.${r}`)}</Chip>)}
                 </div>
               </div>
               <Button size="sm" disabled={act.isPending} onClick={() => act.mutate({ path: `/admin/orgs/${o.id}/verify` })}>{t("verify.verify")}</Button>

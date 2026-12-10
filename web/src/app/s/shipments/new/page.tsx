@@ -1,10 +1,10 @@
 import { Suspense } from "react";
-import { NewRequestForm } from "@/components/market/Requests";
+import { NewShipmentForm } from "@/components/seller/Shipments";
 
 export default function Page() {
   return (
     <Suspense>
-      <NewRequestForm />
+      <NewShipmentForm />
     </Suspense>
   );
 }

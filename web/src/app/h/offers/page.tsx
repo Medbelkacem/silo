@@ -1,5 +1,5 @@
-import { MyOffers } from "@/components/market/Requests";
+import { HostOffers } from "@/components/market/Requests";
 
 export default function Page() {
-  return <MyOffers />;
+  return <HostOffers />;
 }

@@ -11,13 +11,13 @@ const Customers = z.object({ items: z.array(z.object({ id: z.string(), name: z.s
 
 export default function Page() {
   const t = useTranslations("customers");
-  const to = useTranslations("orders");
+  const ts = useTranslations("shipments");
   const locale = useLocale();
-  const q = useTyped("/buyer/customers", Customers);
+  const q = useTyped("/seller/customers", Customers);
   return (
     <ListScreen title={t("title")}>
       {q.isPending ? <ListSkeleton /> : q.isError ? <ErrorState onRetry={() => q.refetch()} /> : q.data.items.length === 0 ? (
-        <EmptyState text={t("empty")} cta={to("searchCta")} href="/search" />
+        <EmptyState text={t("empty")} cta={ts("new")} href="/s/shipments/new" />
       ) : (
         <ul className="flex flex-col border-t border-hairline">
           {q.data.items.map((c) => (

@@ -261,7 +261,7 @@ def accept_booking(bid: str, ctx: Auth):
     db.flush()
     b.location_id = loc.id
     record(db, "booking", b.id, "AGREEMENT_RECORDED", ctx.user.id)
-    notify(db, f"Réservation acceptée : {s.title}", "/b/bookings", org_id=b.merchant_org_id, kind="booking")
+    notify(db, f"Réservation acceptée : {s.title}", "/s/bookings", org_id=b.merchant_org_id, kind="booking")
     db.commit()
     return booking_out(b, viewer="host")
 
@@ -270,7 +270,7 @@ def accept_booking(bid: str, ctx: Auth):
 def decline_booking(bid: str, ctx: Auth):
     b = _host_booking(ctx, bid)
     move(ctx.db, "booking", b, "DECLINED", ctx.user.id)
-    notify(ctx.db, f"Réservation refusée : {b.space.title}", "/b/bookings", org_id=b.merchant_org_id, kind="booking")
+    notify(ctx.db, f"Réservation refusée : {b.space.title}", "/s/bookings", org_id=b.merchant_org_id, kind="booking")
     ctx.db.commit()
     return booking_out(b, viewer="host")
 
@@ -352,6 +352,6 @@ def host_orders(ctx: Auth):
         .where(Space.host_org_id == org.id, Order.status.in_(["CONFIRMED", "IN_DELIVERY", "COMPLETED", "RETURNED"]))
         .order_by(Order.created_at.desc())
     ).unique().all()
-    return {"items": [order_out(o, viewer="seller") for o in rows], "total": len(rows)}
+    return {"items": [order_out(o, viewer="host") for o in rows], "total": len(rows)}
 
 

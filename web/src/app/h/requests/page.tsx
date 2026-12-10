@@ -1,5 +1,5 @@
-import { IncomingRequests } from "@/components/market/Requests";
+import { HostRequests } from "@/components/market/Requests";
 
 export default function Page() {
-  return <IncomingRequests area="h" />;
+  return <HostRequests />;
 }

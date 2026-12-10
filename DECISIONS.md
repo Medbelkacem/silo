@@ -29,7 +29,7 @@ Simplest-option choices made where the brief was open. Newest at the bottom.
 
 These override parts of the original brief:
 
-9. **Scope:** the whole brief runs on the real backend (FastAPI + PostgreSQL): search, orders,
+9. **Scope (superseded by 31–36):** the whole brief runs on the real backend (FastAPI + PostgreSQL): search, orders,
    delivery, requests/offers, space bookings, stock transfers, settlements, disputes, ratings,
    notifications, saved searches, admin moderation, synonyms, distances, map, SMS outbox, courier
    offline queue, device notifications (see 25–30).
@@ -96,3 +96,25 @@ These override parts of the original brief:
 30. **Device notifications:** opt-in from the notification panel; new in-app notifications are shown
     through the service worker while Silo is open or in the background tab. True Web Push (VAPID
     keys + push server, delivered when the app is closed) is not set up.
+
+## Pivot: storage and delivery (2026-12-10, at the owner's request)
+
+31. **Three kinds of account** (plus couriers and the internal admin): **Vendeur**, **Propriétaire de
+    stock** (warehouse owner, formerly "hôte d'espace") and **Livraison** (company + independent courier).
+    The buyer account is gone; registering with `buyer` is rejected. A migration turned existing
+    buyer-only organizations into sellers.
+32. **No orders between merchants.** Silo is: search for a warehouse → put stock in it → deliver from
+    stock to the end customer. Products are the seller's **private inventory** (no public product
+    search, no product page, no price tiers, no publishing). Public search covers storage spaces only.
+33. **Delivery from stock** (`POST /seller/shipments`): the seller picks a product, quantity, customer and
+    the price the customer pays in cash; Silo chooses the location that ships (closest to the customer,
+    then cheapest), reserves the stock, creates the parcel and texts the tracking link. The parcel goes
+    on the couriers' open board. After delivery the company owes the seller the price collected
+    (settlement line "Vente") and keeps its fee.
+34. **Requests are for space only**: a seller describes the storage it needs, up to 20 warehouse owners
+    (same type, enough surface, same wilaya first) are notified and reply with one of their spaces and a
+    monthly price; accepting creates a booking request the owner confirms.
+35. **Warehouse owners never see the end customer**: the "À préparer" list shows product, quantity,
+    commune and the parcel's QR label, not the customer's name, phone or address.
+36. **Verification** is required only to publish spaces (owners) and to be offered as a delivery company.
+    Sellers need no verification: their stock is private.

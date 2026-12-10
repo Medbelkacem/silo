@@ -11,7 +11,6 @@ import { Chip } from "@/components/ui/Chip";
 import { Field, Input } from "@/components/ui/Field";
 import { DemoChip, ErrorText, StatusChip } from "@/components/ui/Bits";
 import { EmptyState, ErrorState, ListSkeleton, PageHeader } from "@/components/ui/States";
-import { Segmented } from "@/components/ui/Segmented";
 
 const Listing = z.object({ id: z.string(), kind: z.enum(["product", "space"]), title: z.string(), org: z.string(), status: z.string(), isDemo: z.boolean() });
 
@@ -19,12 +18,10 @@ export function AdminListings() {
   const t = useTranslations("adminx");
   const q = useTyped("/admin/listings", list(Listing));
   const act = useAction();
-  const [kind, setKind] = useState<"product" | "space">("product");
-  const items = (q.data?.items ?? []).filter((l) => l.kind === kind);
+  const items = q.data?.items ?? [];
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={t("listings")} />
-      <Segmented label={t("listings")} value={kind} onChange={setKind} options={[{ value: "product", label: t("products") }, { value: "space", label: t("spaces") }]} />
       <ErrorText error={act.error} />
       {q.isPending ? <ListSkeleton /> : q.isError ? <ErrorState onRetry={() => q.refetch()} /> : items.length === 0 ? <EmptyState text={t("noListings")} /> : (
         <ul className="flex flex-col border-t border-hairline">

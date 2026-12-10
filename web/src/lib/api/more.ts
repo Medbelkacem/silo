@@ -1,18 +1,15 @@
 import { z } from "zod";
 
 export const OfferT = z.object({
-  id: z.string(), requestId: z.string(), status: z.string(), unitPriceDa: z.number(), qty: z.number().nullable(), totalDa: z.number(),
-  message: z.string(), createdAt: z.string(),
+  id: z.string(), requestId: z.string(), status: z.string(), unitPriceDa: z.number(), message: z.string(), createdAt: z.string(),
   seller: z.object({ id: z.string(), name: z.string(), wilaya: z.number() }),
-  product: z.object({ id: z.string(), name: z.string(), unit: z.string() }).nullable(),
-  space: z.object({ id: z.string(), title: z.string(), wilaya: z.number(), commune: z.string() }).nullable(),
+  space: z.object({ id: z.string(), title: z.string(), wilaya: z.number(), commune: z.string(), surfaceM2: z.number().nullable(), type: z.string() }).nullable(),
   request: z.object({ id: z.string(), title: z.string(), buyer: z.string(), status: z.string() }).optional(),
 });
 export type OfferT = z.infer<typeof OfferT>;
 
 export const RequestT = z.object({
-  id: z.string(), kind: z.enum(["PRODUCT", "SPACE"]), title: z.string(), description: z.string(), categoryId: z.string().nullable(),
-  qty: z.number().nullable(), targetPriceDa: z.number().nullable(), wilaya: z.number(), neededBy: z.string().nullable(),
+  id: z.string(), title: z.string(), description: z.string(), wilaya: z.number(), neededBy: z.string().nullable(),
   surfaceM2: z.number().nullable(), spaceType: z.string().nullable(), budgetDa: z.number().nullable(), status: z.string(),
   createdAt: z.string(), buyer: z.object({ id: z.string(), name: z.string() }), offerCount: z.number(), matchedCount: z.number(),
   offers: z.array(OfferT).optional(),

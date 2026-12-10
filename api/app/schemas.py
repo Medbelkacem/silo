@@ -5,7 +5,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 from pydantic.alias_generators import to_camel
 
-from .models import Order, Organization, Parcel, Product, Space, StockLevel, User
+from .models import Order, Organization, Parcel, Space, User
 from .ref import point
 
 
@@ -13,7 +13,8 @@ class In(BaseModel):
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True, extra="forbid", str_strip_whitespace=True)
 
 
-Role = Literal["buyer", "seller", "host", "company", "courier"]
+# Three kinds of account (+ couriers): the buying side is part of the seller account.
+Role = Literal["seller", "host", "company", "courier"]
 Wilaya = Field(ge=1, le=58)
 Phone = Field(pattern=r"^0[567]\d{8}$")
 
@@ -32,12 +33,9 @@ class Login(In):
     password: str = Field(max_length=128)
 
 
-class TierIn(In):
-    min_qty: int = Field(gt=0)
-    unit_price_da: int = Field(ge=0, le=10**9)
-
-
 class ProductIn(In):
+    """A product in the seller's private inventory (not published anywhere)."""
+
     sku: str = Field(min_length=1, max_length=60)
     name: str = Field(min_length=2, max_length=160)
     description: str = Field(default="", max_length=4000)
@@ -47,35 +45,17 @@ class ProductIn(In):
     weight_g: int = Field(default=0, ge=0)
     contents: str = Field(default="", max_length=200)
     unit: str = Field(default="piece", max_length=20)
-    min_order_qty: int = Field(default=1, gt=0)
-    show_exact_stock: bool = False
-    tiers: list[TierIn] = Field(min_length=1, max_length=6)
     stock_qty: int = Field(ge=0)
     location_id: str | None = None
     location_name: str | None = Field(default=None, max_length=120)
     location_wilaya: int | None = Field(default=None, ge=1, le=58)
     location_commune: str | None = Field(default=None, max_length=80)
     location_address: str | None = Field(default=None, max_length=240)
-    publish: bool = True
 
 
 class StockIn(In):
     location_id: str
     stock_qty: int = Field(ge=0)
-
-
-class OrderIn(In):
-    product_id: str
-    qty: int = Field(gt=0, le=100000)
-    company_org_id: str
-    destination: Literal["ME", "CUSTOMER"]
-    recipient_name: str = Field(min_length=2, max_length=120)
-    recipient_phone: str = Phone
-    wilaya: int = Wilaya
-    commune: str = Field(min_length=2, max_length=80)
-    address: str = Field(min_length=4, max_length=240)
-    landmark: str = Field(default="", max_length=160)
-    resale_total_da: int | None = Field(default=None, ge=0, le=10**9)
 
 
 class TariffIn(In):
@@ -122,27 +102,6 @@ def user_out(u: User) -> dict:
     return {"id": u.id, "email": u.email, "name": u.name, "isAdmin": u.is_admin, "isCourier": u.is_courier}
 
 
-def band(available: int, low: int) -> str:
-    return "OUT" if available <= 0 else "LIMITED" if available < low else "AVAILABLE"
-
-
-def product_public(p: Product, levels: list[StockLevel], delivery_days: int | None = None, rating: dict | None = None) -> dict:
-    available = sum(max(0, l.stock_qty - l.reserved_qty) for l in levels)
-    low = min((l.low_stock_at for l in levels), default=20)
-    wilayas = sorted({l.location.wilaya for l in levels if l.stock_qty - l.reserved_qty > 0}) or sorted({l.location.wilaya for l in levels})
-    return {
-        "id": p.id, "name": p.name, "description": p.description, "brand": p.brand, "sku": p.sku, "photo": p.photo_url,
-        "categoryId": p.category_id, "unit": p.unit, "weightG": p.weight_g, "contents": p.contents,
-        "seller": {"id": p.seller.id, "name": p.seller.name, "verified": p.seller.verification == "VERIFIED", "rating": rating},
-        "tiers": [{"minQty": t.min_qty, "unitPriceDa": t.unit_price_da} for t in p.tiers],
-        "minOrderQty": p.min_order_qty, "band": band(available, low),
-        "exactStock": available if p.show_exact_stock else None,
-        "wilaya": wilayas[0] if wilayas else p.seller.wilaya, "wilayas": wilayas,
-        "locations": [{"id": l.location.id, "wilaya": l.location.wilaya, "commune": l.location.commune} for l in levels],
-        "deliveryDays": delivery_days, "isDemo": p.is_demo,
-    }
-
-
 def space_public(s: Space) -> dict:
     return {
         "id": s.id, "title": s.title, "description": s.description, "photo": s.photo_url,
@@ -179,13 +138,15 @@ def offer_out(o: Order) -> dict:
     }
 
 
-def order_out(o: Order, *, viewer: Literal["buyer", "seller", "company", "courier"]) -> dict:
+def order_out(o: Order, *, viewer: Literal["buyer", "seller", "host", "company", "courier"]) -> dict:
     """Rule 6: in drop-shipping the end customer's phone and address are hidden from the seller.
     Rule 7: the pickup address is revealed once the order is confirmed."""
-    hide_customer = viewer == "seller" and o.destination == "CUSTOMER"
+    direct = o.buyer_org_id == o.seller_org_id  # seller shipping its own stock to its own customer
+    # The warehouse owner preparing a parcel never sees the end customer's name, phone or address.
+    hide_customer = viewer == "host" or (viewer == "seller" and o.destination == "CUSTOMER" and not direct)
     show_pickup = viewer in ("seller", "company", "courier") or o.status not in ("PLACED", "REJECTED", "CANCELLED")
     return {
-        "id": o.id, "number": o.number, "status": o.status, "createdAt": o.created_at.isoformat(),
+        "id": o.id, "number": o.number, "status": o.status, "createdAt": o.created_at.isoformat(), "direct": direct,
         "destination": o.destination,
         "recipientName": None if hide_customer else o.recipient_name,
         "recipientPhone": None if hide_customer else o.recipient_phone,
@@ -193,8 +154,8 @@ def order_out(o: Order, *, viewer: Literal["buyer", "seller", "company", "courie
         "landmark": None if hide_customer else o.landmark,
         "wilaya": o.wilaya, "commune": o.commune,
         "goodsTotalDa": o.goods_total_da, "deliveryFeeDa": o.delivery_fee_da,
-        "resaleTotalDa": None if viewer == "seller" else o.resale_total_da,
-        "codDa": (o.parcel.cod_amount_da if o.parcel else None) if viewer != "seller" else None,
+        "resaleTotalDa": None if hide_customer else o.resale_total_da,
+        "codDa": (o.parcel.cod_amount_da if o.parcel else None) if not hide_customer else None,
         "rejectReason": o.reject_reason,
         "items": [{"productId": i.product_id, "name": i.product_name, "qty": i.qty, "unitPriceDa": i.unit_price_da} for i in o.items],
         "buyer": {"id": o.buyer.id, "name": o.buyer.name},

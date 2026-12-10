@@ -49,6 +49,7 @@ def register(body: Register, db: Db, resp: Response):
     db.flush()
     if org_roles:
         org = Organization(name=body.org_name, wilaya=body.wilaya, **{f"is_{r}": True for r in org_roles})
+        org.is_buyer = org.is_seller  # a seller also buys stock and ships to its own customers
         db.add(org)
         db.flush()
         db.add(Membership(user_id=user.id, org_id=org.id, role="OWNER"))

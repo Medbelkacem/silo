@@ -1,15 +1,17 @@
+"""Seller: private inventory (products and stock by location), deliveries from stock to customers, returns."""
+
 from fastapi import APIRouter
+from pydantic import Field
 from sqlalchemy import select
 
+from ..delivery import quotes
 from ..deps import Auth, err
 from ..events import record
-from ..models import Category, Order, Parcel, PriceTier, Product, StockLevel, StockLocation
-from ..notify import notify
+from ..models import Category, Order, OrderItem, Parcel, Product, StockLevel, StockLocation
 from ..schemas import In, ProductIn, StockIn, order_out
-from ..security import tracking_code, tracking_token
-from ..services import move_order, move_parcel, reserve, restore
+from ..security import order_number, tracking_code, tracking_token
+from ..services import move_order, move_parcel, release, reserve, restore
 from ..sms import send_sms, tracking_url
-from .records import alert_new_listing
 
 router = APIRouter(prefix="/seller", tags=["seller"])
 
@@ -19,10 +21,10 @@ def product_out(db, p: Product) -> dict:
     return {
         "id": p.id, "sku": p.sku, "name": p.name, "description": p.description, "brand": p.brand,
         "categoryId": p.category_id, "photo": p.photo_url, "weightG": p.weight_g, "contents": p.contents, "unit": p.unit,
-        "minOrderQty": p.min_order_qty, "showExactStock": p.show_exact_stock, "status": p.status, "isDemo": p.is_demo,
-        "tiers": [{"minQty": t.min_qty, "unitPriceDa": t.unit_price_da} for t in p.tiers],
-        "stock": [{"locationId": l.location_id, "name": l.location.name, "wilaya": l.location.wilaya, "commune": l.location.commune,
-                   "stockQty": l.stock_qty, "reservedQty": l.reserved_qty} for l in levels],
+        "status": p.status, "isDemo": p.is_demo,
+        "stock": [{"locationId": l.location_id, "name": l.location.name, "kind": l.location.kind, "wilaya": l.location.wilaya,
+                   "commune": l.location.commune, "stockQty": l.stock_qty, "reservedQty": l.reserved_qty, "lowStockAt": l.low_stock_at}
+                  for l in levels],
     }
 
 
@@ -38,13 +40,14 @@ def _own_product(ctx, pid: str) -> Product:
 def locations(ctx: Auth):
     org = ctx.require_org("seller")
     rows = ctx.db.scalars(select(StockLocation).where(StockLocation.org_id == org.id).order_by(StockLocation.created_at))
-    return {"items": [{"id": l.id, "name": l.name, "wilaya": l.wilaya, "commune": l.commune, "address": l.address} for l in rows]}
+    return {"items": [{"id": l.id, "name": l.name, "kind": l.kind, "wilaya": l.wilaya, "commune": l.commune, "address": l.address} for l in rows]}
 
 
 @router.get("/products")
 def products(ctx: Auth):
     org = ctx.require_org("seller")
-    ps = ctx.db.scalars(select(Product).where(Product.seller_org_id == org.id).order_by(Product.created_at.desc())).all()
+    ps = ctx.db.scalars(select(Product).where(Product.seller_org_id == org.id, Product.status != "ARCHIVED")
+                        .order_by(Product.created_at.desc())).all()
     items = [product_out(ctx.db, p) for p in ps]
     return {"items": items, "total": len(items)}
 
@@ -62,64 +65,45 @@ def create_product(body: ProductIn, ctx: Auth):
         raise err(422, "bad_category", "Catégorie inconnue")
     if db.scalar(select(Product).where(Product.seller_org_id == org.id, Product.sku == body.sku)):
         raise err(409, "sku_taken", "Cette référence existe déjà")
-    tiers = sorted(body.tiers, key=lambda t: t.min_qty)
-    if tiers[0].min_qty > body.min_order_qty:
-        raise err(422, "tier_gap", "Le premier palier doit couvrir la commande minimum")
-    if len({t.min_qty for t in tiers}) != len(tiers):
-        raise err(422, "tier_dup", "Deux paliers ont la même quantité")
     if body.location_id:
         loc = db.get(StockLocation, body.location_id)
         if not loc or loc.org_id != org.id:
             raise err(404, "not_found", "Lieu introuvable")
     else:
         if not (body.location_wilaya and body.location_commune and body.location_address):
-            raise err(422, "location_required", "Lieu de retrait requis")
+            raise err(422, "location_required", "Lieu de stockage requis")
         loc = StockLocation(org_id=org.id, name=body.location_name or "Dépôt", wilaya=body.location_wilaya,
                             commune=body.location_commune, address=body.location_address)
         db.add(loc)
         db.flush()
-    publish = body.publish and org.verification == "VERIFIED"
-    p = Product(
-        seller_org_id=org.id, sku=body.sku, name=body.name, description=body.description, brand=body.brand,
-        category_id=body.category_id, photo_url=body.photo_url, weight_g=body.weight_g, contents=body.contents,
-        unit=body.unit, min_order_qty=body.min_order_qty, show_exact_stock=body.show_exact_stock,
-        status="PUBLISHED" if publish else "DRAFT",
-        tiers=[PriceTier(min_qty=t.min_qty, unit_price_da=t.unit_price_da) for t in tiers],
-    )
+    p = Product(seller_org_id=org.id, sku=body.sku, name=body.name, description=body.description, brand=body.brand,
+                category_id=body.category_id, photo_url=body.photo_url, weight_g=body.weight_g, contents=body.contents,
+                unit=body.unit, status="ACTIVE")
     db.add(p)
     db.flush()
     db.add(StockLevel(product_id=p.id, location_id=loc.id, stock_qty=body.stock_qty))
-    record(db, "product", p.id, "CREATED", ctx.user.id, {"status": p.status})
-    if p.status == "PUBLISHED":
-        alert_new_listing(db, product=p)
+    record(db, "product", p.id, "CREATED", ctx.user.id, {"stock": body.stock_qty, "location": loc.id})
     db.commit()
     return product_out(db, p)
 
 
-class StatusIn(In):
-    status: str
-
-
-@router.post("/products/{pid}/status")
-def set_status(pid: str, body: StatusIn, ctx: Auth):
+@router.post("/products/{pid}/archive")
+def archive(pid: str, ctx: Auth):
     p = _own_product(ctx, pid)
-    if body.status not in ("PUBLISHED", "DRAFT", "ARCHIVED"):
-        raise err(422, "bad_status", "Statut invalide")
-    if body.status == "PUBLISHED" and ctx.org.verification != "VERIFIED":
-        raise err(403, "unverified", "Votre organisation doit être vérifiée pour publier")
-    record(ctx.db, "product", p.id, body.status, ctx.user.id)
-    if body.status == "PUBLISHED" and p.status != "PUBLISHED":
-        alert_new_listing(ctx.db, product=p)
-    p.status = body.status
+    if any(l.stock_qty or l.reserved_qty for l in ctx.db.scalars(select(StockLevel).where(StockLevel.product_id == p.id))):
+        raise err(409, "has_stock", "Videz le stock avant d'archiver ce produit")
+    p.status = "ARCHIVED"
+    record(ctx.db, "product", p.id, "ARCHIVED", ctx.user.id)
     ctx.db.commit()
-    return product_out(ctx.db, p)
+    return {"ok": True}
 
 
 @router.post("/products/{pid}/stock")
 def set_stock(pid: str, body: StockIn, ctx: Auth):
     p = _own_product(ctx, pid)
     db = ctx.db
-    lv = db.scalar(select(StockLevel).where(StockLevel.product_id == p.id, StockLevel.location_id == body.location_id).with_for_update(of=StockLevel))
+    lv = db.scalar(select(StockLevel).where(StockLevel.product_id == p.id, StockLevel.location_id == body.location_id)
+                   .with_for_update(of=StockLevel))
     if not lv:
         loc = db.get(StockLocation, body.location_id)
         if not loc or loc.org_id != ctx.org.id:
@@ -127,77 +111,121 @@ def set_stock(pid: str, body: StockIn, ctx: Auth):
         lv = StockLevel(product_id=p.id, location_id=loc.id, stock_qty=0)
         db.add(lv)
     if body.stock_qty < lv.reserved_qty:
-        raise err(409, "below_reserved", f"Impossible : {lv.reserved_qty} unités sont réservées")
+        raise err(409, "below_reserved", f"Impossible : {lv.reserved_qty} unités sont réservées pour des livraisons")
     record(db, "stock", p.id, "ADJUSTED", ctx.user.id, {"location": body.location_id, "from": lv.stock_qty, "to": body.stock_qty})
     lv.stock_qty = body.stock_qty
     db.commit()
     return product_out(db, p)
 
 
-def _own_order(ctx, oid: str) -> Order:
+# ------------------------------------------------------------------ deliveries from stock
+
+class ShipmentIn(In):
+    product_id: str
+    qty: int = Field(gt=0, le=100000)
+    company_org_id: str
+    recipient_name: str = Field(min_length=2, max_length=120)
+    recipient_phone: str = Field(pattern=r"^0[567]\d{8}$")
+    wilaya: int = Field(ge=1, le=58)
+    commune: str = Field(min_length=2, max_length=80)
+    address: str = Field(min_length=4, max_length=240)
+    landmark: str = Field(default="", max_length=160)
+    price_da: int = Field(ge=0, le=10**9)  # what the customer pays for the goods, in cash on delivery
+
+
+def _own_shipment(ctx, sid: str) -> Order:
     org = ctx.require_org("seller")
-    o = ctx.db.get(Order, oid)
+    o = ctx.db.get(Order, sid)
     if not o or o.seller_org_id != org.id:
-        raise err(404, "not_found", "Commande introuvable")
+        raise err(404, "not_found", "Livraison introuvable")
     return o
 
 
-@router.get("/orders")
-def orders(ctx: Auth, status: str | None = None):
+@router.get("/shipments/quote")
+def shipment_quote(ctx: Auth, productId: str, qty: int, wilaya: int):
+    return {"companies": quotes(ctx.db, _own_product(ctx, productId), qty, wilaya)}
+
+
+@router.post("/shipments")
+def create_shipment(body: ShipmentIn, ctx: Auth):
+    """Reserve the stock at the closest location, create the parcel (QR) and text the customer the tracking link."""
     org = ctx.require_org("seller")
-    stmt = select(Order).where(Order.seller_org_id == org.id)
-    if status:
-        stmt = stmt.where(Order.status == status)
-    os_ = ctx.db.scalars(stmt.order_by(Order.created_at.desc())).unique().all()
-    return {"items": [order_out(o, viewer="seller") for o in os_], "total": len(os_)}
-
-
-@router.get("/orders/{oid}")
-def order(oid: str, ctx: Auth):
-    return order_out(_own_order(ctx, oid), viewer="seller")
-
-
-@router.post("/orders/{oid}/confirm")
-def confirm(oid: str, ctx: Auth):
-    o = _own_order(ctx, oid)
     db = ctx.db
+    p = _own_product(ctx, body.product_id)
+    q = next((x for x in quotes(db, p, body.qty, body.wilaya) if x["companyId"] == body.company_org_id), None)
+    if not q:
+        raise err(422, "no_delivery", "Cette société ne livre pas cette destination depuis votre stock, ou le stock est insuffisant")
+    o = Order(
+        number=order_number(), buyer_org_id=org.id, seller_org_id=org.id, company_org_id=body.company_org_id,
+        location_id=q["locationId"], destination="CUSTOMER", recipient_name=body.recipient_name, recipient_phone=body.recipient_phone,
+        wilaya=body.wilaya, commune=body.commune, address=body.address, landmark=body.landmark,
+        goods_total_da=0, delivery_fee_da=q["feeDa"], resale_total_da=body.price_da,
+        items=[OrderItem(product_id=p.id, product_name=p.name, qty=body.qty, unit_price_da=round(body.price_da / body.qty))],
+    )
+    db.add(o)
+    db.flush()
+    record(db, "order", o.id, "PLACED", ctx.user.id)
     move_order(db, o, "CONFIRMED", ctx.user.id)
     reserve(db, o)
-    cod = (o.resale_total_da if o.destination == "CUSTOMER" else o.goods_total_da) + o.delivery_fee_da
     parcel = Parcel(order_id=o.id, tracking_code=tracking_code(), tracking_token=tracking_token(),
-                    company_org_id=o.company_org_id, cod_amount_da=cod)
+                    company_org_id=o.company_org_id, cod_amount_da=body.price_da + o.delivery_fee_da)
     db.add(parcel)
     db.flush()
     record(db, "parcel", parcel.id, "CREATED", ctx.user.id, {"order": o.id})
-    notify(db, f"Commande {o.number} confirmée par le vendeur", f"/b/orders/{o.id}", org_id=o.buyer_org_id, kind="order")
     send_sms(db, o.recipient_phone, f"Silo : votre colis {parcel.tracking_code} est en préparation. Suivi : {tracking_url(parcel.tracking_token)}",
              "TRACKING_LINK", parcel.id)
     db.commit()
     db.refresh(o)
-    return order_out(o, viewer="seller")
+    return order_out(o, viewer="buyer")
 
 
-class RejectIn(In):
-    reason: str = ""
+@router.get("/shipments")
+def shipments(ctx: Auth, status: str | None = None):
+    org = ctx.require_org("seller")
+    stmt = select(Order).where(Order.seller_org_id == org.id)
+    if status == "open":
+        stmt = stmt.where(Order.status.in_(["CONFIRMED", "IN_DELIVERY"]))
+    rows = ctx.db.scalars(stmt.order_by(Order.created_at.desc())).unique().all()
+    return {"items": [order_out(o, viewer="buyer") for o in rows], "total": len(rows)}
 
 
-@router.post("/orders/{oid}/reject")
-def reject(oid: str, body: RejectIn, ctx: Auth):
-    o = _own_order(ctx, oid)
-    move_order(ctx.db, o, "REJECTED", ctx.user.id, {"reason": body.reason[:200]})
-    o.reject_reason = body.reason[:200] or None
-    notify(ctx.db, f"Commande {o.number} refusée par le vendeur", f"/b/orders/{o.id}", org_id=o.buyer_org_id, kind="order")
+@router.get("/shipments/{sid}")
+def shipment(sid: str, ctx: Auth):
+    return order_out(_own_shipment(ctx, sid), viewer="buyer")
+
+
+@router.post("/shipments/{sid}/cancel")
+def cancel(sid: str, ctx: Auth):
+    o = _own_shipment(ctx, sid)
+    if o.parcel and o.parcel.status not in ("CREATED", "ASSIGNED"):
+        raise err(409, "picked_up", "Le colis est déjà pris en charge")
+    move_order(ctx.db, o, "CANCELLED", ctx.user.id)
+    release(ctx.db, o)
+    if o.parcel:
+        move_parcel(ctx.db, o.parcel, "CANCELLED", ctx.user.id)
     ctx.db.commit()
-    return order_out(o, viewer="seller")
+    return order_out(o, viewer="buyer")
 
 
-@router.post("/orders/{oid}/return-received")
-def return_received(oid: str, ctx: Auth):
-    o = _own_order(ctx, oid)
+@router.post("/shipments/{sid}/return-received")
+def return_received(sid: str, ctx: Auth):
+    o = _own_shipment(ctx, sid)
     if not o.parcel:
         raise err(409, "no_parcel", "Aucun colis")
     move_parcel(ctx.db, o.parcel, "RETURNED", ctx.user.id)
     move_order(ctx.db, o, "RETURNED", ctx.user.id)
     restore(ctx.db, o)
     ctx.db.commit()
-    return order_out(o, viewer="seller")
+    return order_out(o, viewer="buyer")
+
+
+@router.get("/customers")
+def customers(ctx: Auth):
+    org = ctx.require_org("seller")
+    rows = ctx.db.scalars(select(Order).where(Order.seller_org_id == org.id).order_by(Order.created_at.desc())).unique().all()
+    seen: dict[str, dict] = {}
+    for o in rows:
+        c = seen.setdefault(o.recipient_phone, {"id": o.recipient_phone, "name": o.recipient_name, "phone": o.recipient_phone,
+                                                "wilaya": o.wilaya, "commune": o.commune, "address": o.address, "orders": 0})
+        c["orders"] += 1
+    return {"items": list(seen.values()), "total": len(seen)}

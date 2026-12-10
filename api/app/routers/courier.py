@@ -140,8 +140,7 @@ def deliver(pid: str, body: DeliverIn, ctx: Auth):
     move_order(db, p.order, "COMPLETED", ctx.user.id)
     create_order_lines(db, p.order, body.collected_da, p.collection_gap_reason)
     o = p.order
-    notify(db, f"Commande {o.number} livrée", f"/b/orders/{o.id}", org_id=o.buyer_org_id, kind="order")
-    notify(db, f"Commande {o.number} livrée", f"/s/orders/{o.id}", org_id=o.seller_org_id, kind="order")
+    notify(db, f"Livraison {o.number} remise au client", f"/s/shipments/{o.id}", org_id=o.seller_org_id, kind="order")
     db.commit()
     return mission_out(p)
 
@@ -156,7 +155,7 @@ def fail(pid: str, body: FailIn, ctx: Auth):
     move_parcel(db, p, "DELIVERY_FAILED", ctx.user.id, {"reason": body.reason, "attempt": p.failed_attempts})
     if after_failure(p.failed_attempts) == "RETURN_IN_TRANSIT":
         move_parcel(db, p, "RETURN_IN_TRANSIT", ctx.user.id, {"auto": True})
-        notify(db, f"Colis {p.tracking_code} : 3 échecs, retour vers votre dépôt", f"/s/orders/{p.order_id}", org_id=p.order.seller_org_id, kind="return")
+        notify(db, f"Colis {p.tracking_code} : 3 échecs, retour vers votre dépôt", f"/s/shipments/{p.order_id}", org_id=p.order.seller_org_id, kind="return")
     p.code_hash = None
     db.commit()
     return mission_out(p)

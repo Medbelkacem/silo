@@ -1,5 +1,5 @@
-import { IncomingRequests } from "@/components/market/Requests";
+import { SellerRequests } from "@/components/market/Requests";
 
 export default function Page() {
-  return <IncomingRequests area="s" />;
+  return <SellerRequests />;
 }

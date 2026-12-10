@@ -65,10 +65,8 @@ def audit(ctx: Auth):
 @router.get("/listings")
 def listings(ctx: Auth):
     _admin(ctx)
-    ps = ctx.db.scalars(select(Product).order_by(Product.created_at.desc()).limit(200)).all()
-    ss = ctx.db.scalars(select(Space).order_by(Space.created_at.desc()).limit(200)).all()
-    items = [{"id": p.id, "kind": "product", "title": p.name, "org": p.seller.name, "status": p.status, "isDemo": p.is_demo} for p in ps]
-    items += [{"id": s.id, "kind": "space", "title": s.title, "org": s.host.name, "status": s.status, "isDemo": s.is_demo} for s in ss]
+    ss = ctx.db.scalars(select(Space).order_by(Space.created_at.desc()).limit(300)).all()
+    items = [{"id": s.id, "kind": "space", "title": s.title, "org": s.host.name, "status": s.status, "isDemo": s.is_demo} for s in ss]
     return {"items": items, "total": len(items)}
 
 

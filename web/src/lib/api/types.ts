@@ -40,7 +40,7 @@ export const Session = z.object({
 });
 export type Session = z.infer<typeof Session>;
 
-export const RoleFlag = z.enum(["buyer", "seller", "host", "company", "courier"]);
+export const RoleFlag = z.enum(["seller", "host", "company", "courier"]);
 export type RoleFlag = z.infer<typeof RoleFlag>;
 
 /* ---------- auth ---------- */
@@ -55,25 +55,6 @@ export const Register = z.object({
 export type Register = z.infer<typeof Register>;
 
 /* ---------- search ---------- */
-export const AvailabilityBand = z.enum(["AVAILABLE", "LIMITED", "OUT"]);
-export const PriceTier = z.object({ minQty: z.number().int().positive(), unitPriceDa: z.number().int().nonnegative() });
-
-export const ProductHit = z.object({
-  id: z.string(),
-  name: z.string(),
-  photo: z.string().nullable(),
-  seller: z.object({ id: z.string(), name: z.string(), verified: z.boolean(), rating: z.object({ count: z.number(), average: z.number().nullable() }).nullable().optional() }),
-  categoryId: z.string(),
-  tiers: z.array(PriceTier),
-  minOrderQty: z.number().int().positive(),
-  band: AvailabilityBand,
-  exactStock: z.number().int().nullable(),
-  wilaya: z.number().int(),
-  deliveryDays: z.number().int().nullable(),
-  distanceKm: z.number().nullable().optional(),
-  isDemo: z.boolean().optional(),
-});
-export type ProductHit = z.infer<typeof ProductHit>;
 
 export const SpaceHit = z.object({
   id: z.string(),
@@ -95,19 +76,6 @@ export type SpaceHit = z.infer<typeof SpaceHit>;
 
 export const Page = <T extends z.ZodTypeAny>(item: T) => z.object({ items: z.array(item), total: z.number().int() });
 
-export const ProductFilters = z.object({
-  q: z.string().optional(),
-  wilaya: z.coerce.number().int().optional(),
-  category: z.string().optional(),
-  priceMin: z.coerce.number().int().optional(),
-  priceMax: z.coerce.number().int().optional(),
-  minOrderMax: z.coerce.number().int().optional(),
-  band: AvailabilityBand.optional(),
-  verified: z.coerce.boolean().optional(),
-  sort: z.enum(["relevance", "price", "distance", "availability"]).optional(),
-});
-export type ProductFilters = z.infer<typeof ProductFilters>;
-
 export const SpaceFilters = z.object({
   q: z.string().optional(),
   wilaya: z.coerce.number().int().optional(),
@@ -127,31 +95,8 @@ export type SpaceFilters = z.infer<typeof SpaceFilters>;
 export const AnyRecord = z.record(z.string(), z.unknown()).and(z.object({ id: z.string() }));
 export type AnyRecord = z.infer<typeof AnyRecord>;
 
-export const ProductDetail = ProductHit.extend({
-  description: z.string(),
-  brand: z.string(),
-  sku: z.string(),
-  unit: z.string(),
-  weightG: z.number(),
-  contents: z.string(),
-  wilayas: z.array(z.number()),
-  locations: z.array(z.object({ id: z.string(), wilaya: z.number(), commune: z.string() })),
-});
-export type ProductDetail = z.infer<typeof ProductDetail>;
-
 export const SpaceDetail = SpaceHit.extend({ description: z.string(), minTermMonths: z.number(), status: z.string().optional() });
 export type SpaceDetail = z.infer<typeof SpaceDetail>;
-
-export const Quote = z.object({
-  unitPriceDa: z.number().nullable(),
-  goodsTotalDa: z.number().nullable(),
-  companies: z.array(z.object({
-    companyId: z.string(), companyName: z.string(), feeDa: z.number(), delayDays: z.number(), locationId: z.string(),
-    pickup: z.object({ wilaya: z.number(), commune: z.string() }),
-    distanceKm: z.number().nullable().optional(),
-  })),
-});
-export type Quote = z.infer<typeof Quote>;
 
 export const Parcel = z.object({
   id: z.string(),
@@ -173,6 +118,7 @@ export const Order = z.object({
   number: z.string(),
   status: z.string(),
   createdAt: z.string(),
+  direct: z.boolean().optional(),
   destination: z.enum(["ME", "CUSTOMER"]),
   recipientName: z.string().nullable(),
   recipientPhone: z.string().nullable(),
@@ -197,10 +143,9 @@ export type Order = z.infer<typeof Order>;
 
 export const SellerProduct = z.object({
   id: z.string(), sku: z.string(), name: z.string(), description: z.string(), brand: z.string(), categoryId: z.string(),
-  photo: z.string().nullable(), weightG: z.number(), contents: z.string(), unit: z.string(), minOrderQty: z.number(),
-  showExactStock: z.boolean(), status: z.string(), isDemo: z.boolean(),
-  tiers: z.array(PriceTier),
-  stock: z.array(z.object({ locationId: z.string(), name: z.string(), wilaya: z.number(), commune: z.string(), stockQty: z.number(), reservedQty: z.number() })),
+  photo: z.string().nullable(), weightG: z.number(), contents: z.string(), unit: z.string(), status: z.string(), isDemo: z.boolean(),
+  stock: z.array(z.object({ locationId: z.string(), name: z.string(), kind: z.string(), wilaya: z.number(), commune: z.string(),
+                            stockQty: z.number(), reservedQty: z.number(), lowStockAt: z.number() })),
 });
 export type SellerProduct = z.infer<typeof SellerProduct>;
 

@@ -9,7 +9,7 @@ import { ApiError } from "@/lib/api/client";
 import { useAction, useTyped } from "@/lib/api/hooks";
 import { Order } from "@/lib/api/types";
 import { Button } from "@/components/ui/Button";
-import { Field, Input, Select } from "@/components/ui/Field";
+import { Select } from "@/components/ui/Field";
 import { ErrorText, Money, Notice, Rows, SectionTitle, StatusChip, fmtDate } from "@/components/ui/Bits";
 import { ErrorState, ListSkeleton, PageHeader } from "@/components/ui/States";
 import { BackLink, NotFound } from "@/components/shell/DetailPage";
@@ -17,7 +17,7 @@ import { wilayaName } from "@/lib/ref/wilayas";
 import { DisputeBox, RateBox } from "@/components/records/Records";
 import { formatPhone } from "@/lib/format";
 
-export type Viewer = "buyer" | "seller" | "company";
+export type Viewer = "seller" | "company";
 
 const STEPS = ["CREATED", "ASSIGNED", "PICKED_UP", "OUT_FOR_DELIVERY", "DELIVERED"];
 
@@ -67,14 +67,14 @@ function CopyLink({ url }: { url: string }) {
   );
 }
 
+/** A delivery from the seller's stock to its customer, seen by the seller or by the delivery company. */
 export function OrderView({ viewer, api, back }: { viewer: Viewer; api: string; back: string }) {
   const t = useTranslations("orders");
-  const tp = useTranslations("product");
+  const ts = useTranslations("shipments");
   const tc = useTranslations("company");
   const locale = useLocale();
   const q = useTyped(api, Order, { refetchInterval: 15_000 });
   const act = useAction();
-  const [reason, setReason] = useState("");
   const [courier, setCourier] = useState("");
 
   if (q.isPending) return <ListSkeleton rows={4} />;
@@ -82,11 +82,12 @@ export function OrderView({ viewer, api, back }: { viewer: Viewer; api: string; 
   const o = q.data;
   const p = o.parcel;
   const post = (path: string, body?: unknown) => act.mutate({ path, body });
+  const seller = viewer === "seller";
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader back={<BackLink href={back} />} title={`${t("number")} ${o.number}`} actions={<StatusChip kind="order" status={o.status} />} />
-      {new URLSearchParams(typeof window !== "undefined" ? window.location.search : "").get("placed") ? <Notice tone="delivered">{tp("placed")}</Notice> : null}
+      <PageHeader back={<BackLink href={back} />} title={`${ts("one")} ${o.number}`} actions={<StatusChip kind="order" status={o.status} />} />
+      {seller && typeof window !== "undefined" && new URLSearchParams(window.location.search).get("created") ? <Notice tone="delivered">{ts("created")}</Notice> : null}
       <div className="grid gap-8 desk:grid-cols-[1fr_340px]">
         <div className="flex flex-col gap-6">
           <section>
@@ -94,36 +95,32 @@ export function OrderView({ viewer, api, back }: { viewer: Viewer; api: string; 
             <ul className="flex flex-col border-t border-hairline">
               {o.items.map((i) => (
                 <li key={i.productId} className="flex justify-between gap-3 border-b border-hairline-soft py-3">
-                  <span className="text-[15px] font-bold">{i.name} <span className="num font-medium text-muted">× {i.qty}</span></span>
-                  <Money da={i.qty * i.unitPriceDa} />
+                  <span className="text-[15px] font-bold">{i.name}</span><span className="num font-bold">× {i.qty}</span>
                 </li>
               ))}
             </ul>
           </section>
           <Rows rows={[
-            [tp("goods"), <Money key="g" da={o.goodsTotalDa} />],
-            [tp("fee"), <Money key="f" da={o.deliveryFeeDa} />],
-            ...(o.resaleTotalDa != null ? [[tp("resale"), <Money key="r" da={o.resaleTotalDa} />] as [string, React.ReactNode], [tp("margin"), <Money key="m" da={o.resaleTotalDa - o.goodsTotalDa} />] as [string, React.ReactNode]] : []),
-            ...(o.codDa != null ? [[tp("cod"), <Money key="c" da={o.codDa} />] as [string, React.ReactNode]] : []),
-            [t("recipient"), o.recipientName ? (
+            ...(o.resaleTotalDa != null ? [[ts("price"), <Money key="r" da={o.resaleTotalDa} />] as [string, React.ReactNode]] : []),
+            [ts("fee"), <Money key="f" da={o.deliveryFeeDa} />],
+            ...(o.codDa != null ? [[ts("cod"), <Money key="c" da={o.codDa} />] as [string, React.ReactNode]] : []),
+            [t("recipient"), (
               <span key="rc" className="flex flex-col items-end">
                 <span>{o.recipientName}</span>
                 {o.recipientPhone ? <a href={`tel:${o.recipientPhone}`} className="num text-sm text-green">{formatPhone(o.recipientPhone)}</a> : null}
                 <span className="text-sm font-medium text-muted">{[o.address, o.commune, wilayaName(o.wilaya, locale)].filter(Boolean).join(", ")}</span>
                 {o.landmark ? <span className="text-sm font-medium text-muted">{o.landmark}</span> : null}
               </span>
-            ) : <span key="h" className="text-sm text-muted">{t("hiddenCustomer")} · {o.commune}, {wilayaName(o.wilaya, locale)}</span>],
-            [t("pickup"), <span key="pk" className="flex flex-col items-end"><span>{o.pickup.name}</span><span className="text-sm font-medium text-muted">{[o.pickup.address, o.pickup.commune, wilayaName(o.pickup.wilaya, locale)].filter(Boolean).join(", ")}</span></span>],
+            )],
+            [ts("from"), <span key="pk" className="flex flex-col items-end"><span>{o.pickup.name}</span><span className="text-sm font-medium text-muted">{[o.pickup.address, o.pickup.commune, wilayaName(o.pickup.wilaya, locale)].filter(Boolean).join(", ")}</span></span>],
             [t("company"), o.company.name],
-            ...(viewer !== "seller" ? [[tp("seller"), o.seller.name] as [string, string]] : [["Acheteur", o.buyer.name] as [string, string]]),
+            ...(!seller ? [[ts("seller"), o.seller.name] as [string, string]] : []),
             ...(p?.courier ? [[t("courier"), p.courier.name] as [string, string]] : []),
             ...(p?.collectedDa != null ? [[t("collected"), <span key="col" className="flex flex-col items-end"><Money da={p.collectedDa} />{p.collectionGapReason ? <span className="text-sm text-error">{t("gap")} · {p.collectionGapReason}</span> : null}</span>] as [string, React.ReactNode]] : []),
-            ["Date", fmtDate(o.createdAt, locale)],
+            [ts("date"), fmtDate(o.createdAt, locale)],
           ]} />
-          {o.rejectReason ? <Notice>{o.rejectReason}</Notice> : null}
-          {o.status === "COMPLETED" && viewer === "buyer" ? <RateBox orderId={o.id} targets={[o.seller, o.company]} /> : null}
-          {o.status === "COMPLETED" && viewer === "seller" ? <RateBox orderId={o.id} targets={[o.buyer]} /> : null}
-          {["CONFIRMED", "IN_DELIVERY", "COMPLETED", "RETURNED"].includes(o.status) ? <DisputeBox orderId={o.id} /> : null}
+          {seller && o.status === "COMPLETED" ? <RateBox orderId={o.id} targets={[o.company]} /> : null}
+          {seller && ["CONFIRMED", "IN_DELIVERY", "COMPLETED", "RETURNED"].includes(o.status) ? <DisputeBox orderId={o.id} /> : null}
         </div>
 
         <aside className="flex flex-col gap-5 self-start">
@@ -132,7 +129,7 @@ export function OrderView({ viewer, api, back }: { viewer: Viewer; api: string; 
               <div className="flex items-center justify-between gap-2"><span className="num font-bold">{p.trackingCode}</span><StatusChip kind="parcel" status={p.status} /></div>
               <Timeline status={p.status} />
               {p.failedAttempts ? <p className="text-sm font-bold text-error">{p.failedAttempts} / 3</p> : null}
-              {viewer === "buyer" && p.trackingToken ? (
+              {seller && p.trackingToken ? (
                 <div className="flex flex-col gap-2 border-t border-hairline pt-3">
                   <p className="text-sm font-bold">{t("trackingLink")}</p>
                   <CopyLink url={`${typeof window !== "undefined" ? window.location.origin : ""}/track/${p.trackingToken}`} />
@@ -141,9 +138,9 @@ export function OrderView({ viewer, api, back }: { viewer: Viewer; api: string; 
             </section>
           ) : null}
 
-          {viewer === "seller" && p && ["CREATED", "ASSIGNED"].includes(p.status) ? (
+          {seller && p && ["CREATED", "ASSIGNED"].includes(p.status) ? (
             <section className="flex flex-col gap-3 print:fixed print:inset-0 print:bg-white print:p-8">
-              <SectionTitle action={<Button size="sm" variant="secondary" onClick={() => window.print()}><Printer size={16} aria-hidden /> Imprimer</Button>}>{t("label")}</SectionTitle>
+              <SectionTitle action={<Button size="sm" variant="secondary" onClick={() => window.print()}><Printer size={16} aria-hidden /> {ts("print")}</Button>}>{t("label")}</SectionTitle>
               <QrLabel value={p.trackingCode} caption={`${o.number} · ${o.commune}, ${wilayaName(o.wilaya, locale)}`} />
               <p className="text-sm text-muted">{t("labelHint")}</p>
             </section>
@@ -151,18 +148,11 @@ export function OrderView({ viewer, api, back }: { viewer: Viewer; api: string; 
 
           <ErrorText error={act.error} />
 
-          {viewer === "seller" && o.status === "PLACED" ? (
-            <div className="flex flex-col gap-3">
-              <Button size="lg" block disabled={act.isPending} onClick={() => post(`/seller/orders/${o.id}/confirm`)}>{t("confirm")}</Button>
-              <Field label={t("rejectReason")}>{(id) => <Input id={id} value={reason} onChange={(e) => setReason(e.target.value)} />}</Field>
-              <Button variant="secondary" disabled={act.isPending} onClick={() => post(`/seller/orders/${o.id}/reject`, { reason })}>{t("reject")}</Button>
-            </div>
+          {seller && o.status === "CONFIRMED" && p && ["CREATED", "ASSIGNED"].includes(p.status) ? (
+            <Button variant="secondary" disabled={act.isPending} onClick={() => post(`/seller/shipments/${o.id}/cancel`)}>{ts("cancel")}</Button>
           ) : null}
-          {viewer === "seller" && p?.status === "RETURN_IN_TRANSIT" ? (
-            <Button variant="strong" size="lg" block disabled={act.isPending} onClick={() => post(`/seller/orders/${o.id}/return-received`)}>{t("returnReceived")}</Button>
-          ) : null}
-          {viewer === "buyer" && (o.status === "PLACED" || (o.status === "CONFIRMED" && (!p || ["CREATED", "ASSIGNED"].includes(p.status)))) ? (
-            <Button variant="secondary" disabled={act.isPending} onClick={() => post(`/buyer/orders/${o.id}/cancel`)}>{t("cancel")}</Button>
+          {seller && p?.status === "RETURN_IN_TRANSIT" ? (
+            <Button variant="strong" size="lg" block disabled={act.isPending} onClick={() => post(`/seller/shipments/${o.id}/return-received`)}>{t("returnReceived")}</Button>
           ) : null}
           {viewer === "company" && p ? <CompanyActions orderParcel={p} post={post} pending={act.isPending} courier={courier} setCourier={setCourier} /> : null}
           {viewer === "company" && o.events?.length ? (

@@ -14,7 +14,6 @@ from ..models import (
     Dispute,
     Notification,
     Order,
-    Product,
     Rating,
     SavedSearch,
     SettlementLine,
@@ -34,13 +33,15 @@ def create_order_lines(db, o: Order, collected: int, gap_reason: str | None) -> 
     """After delivery: the company holds the cash. It owes the seller the wholesale total and, in drop-shipping,
     the buyer's margin; it keeps its delivery fee. A collection gap lands on the buyer margin line, with its reason."""
     company, seller, buyer = o.company_org_id, o.seller_org_id, o.buyer_org_id
-    db.add(SettlementLine(order_id=o.id, party_org_id=seller, payer_org_id=company, kind="SELLER", amount_da=o.goods_total_da,
-                          note=f"Commande {o.number}"))
+    if o.goods_total_da:
+        db.add(SettlementLine(order_id=o.id, party_org_id=seller, payer_org_id=company, kind="SELLER", amount_da=o.goods_total_da,
+                              note=f"Commande {o.number}"))
     db.add(SettlementLine(order_id=o.id, party_org_id=company, payer_org_id=company, kind="COMPANY", amount_da=o.delivery_fee_da,
                           note="Frais de livraison retenus sur l'encaissement"))
     if o.destination == "CUSTOMER":
         margin = collected - o.goods_total_da - o.delivery_fee_da
-        note = f"Marge revendeur, commande {o.number}" + (f" (écart : {gap_reason})" if gap_reason else "")
+        label = "Vente" if o.buyer_org_id == o.seller_org_id else "Marge revendeur"
+        note = f"{label}, commande {o.number}" + (f" (écart : {gap_reason})" if gap_reason else "")
         db.add(SettlementLine(order_id=o.id, party_org_id=buyer, payer_org_id=company, kind="BUYER_MARGIN", amount_da=margin, note=note))
     elif gap_reason:
         db.add(SettlementLine(order_id=o.id, party_org_id=company, payer_org_id=buyer, kind="SELLER",
@@ -256,7 +257,7 @@ def read_all(ctx: Auth):
 # ------------------------------------------------------------------ saved searches + alerts
 
 class SavedSearchIn(In):
-    kind: Literal["products", "spaces"]
+    kind: Literal["spaces"] = "spaces"
     query: str = Field(default="", max_length=100)
     filters: dict[str, str] = Field(default_factory=dict)
     alert: bool = True
@@ -292,27 +293,16 @@ def _words_match(query: str, text: str) -> bool:
     return not words or all(w in text.lower() for w in words)
 
 
-def alert_new_listing(db, *, product: Product | None = None, space: Space | None = None) -> int:
-    """When a listing is published, notify users whose saved search (with alert on) matches it."""
-    kind = "products" if product else "spaces"
+def alert_new_listing(db, *, space: Space) -> int:
+    """When a space is published, notify users whose saved search (with alert on) matches it."""
     sent = 0
-    for s in db.scalars(select(SavedSearch).where(SavedSearch.kind == kind, SavedSearch.alert.is_(True))):
+    for s in db.scalars(select(SavedSearch).where(SavedSearch.kind == "spaces", SavedSearch.alert.is_(True))):
         f = s.filters or {}
-        if product:
-            text = f"{product.name} {product.brand} {product.description}"
-            if f.get("category") and f["category"] != product.category_id:
-                continue
-            link, title = f"/products/{product.id}", product.name
-        else:
-            text = f"{space.title} {space.commune} {space.description}"
-            if f.get("wilaya") and str(space.wilaya) != str(f["wilaya"]):
-                continue
-            if f.get("type") and f["type"] != space.type:
-                continue
-            link, title = f"/spaces/{space.id}", space.title
-        if _words_match(s.query, text):
-            notify(db, f"Nouveau résultat pour « {s.query or 'votre recherche'} » : {title}", link, user_id=s.user_id, kind="alert")
+        if f.get("wilaya") and str(space.wilaya) != str(f["wilaya"]):
+            continue
+        if f.get("type") and f["type"] != space.type:
+            continue
+        if _words_match(s.query, f"{space.title} {space.commune} {space.description}"):
+            notify(db, f"Nouvel espace pour « {s.query or 'votre recherche'} » : {space.title}", f"/spaces/{space.id}", user_id=s.user_id, kind="alert")
             sent += 1
     return sent
-
-

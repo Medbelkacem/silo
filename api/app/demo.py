@@ -17,7 +17,6 @@ from .models import (
     Order,
     Organization,
     Parcel,
-    PriceTier,
     Product,
     Request,
     RequestMatch,
@@ -40,7 +39,7 @@ SOUTH = {1, 8, 11, 30, 33, 37, 47, 49, 50, 52, 53, 54, 55, 56, 57, 58}
 ORGS = {
     "grossiste": {"name": "Grossiste El Baraka (démo)", "wilaya": 5, "is_seller": True},
     "import": {"name": "Oran Import Distribution (démo)", "wilaya": 31, "is_seller": True},
-    "boutique": {"name": "Boutique Nour (démo)", "wilaya": 19, "is_buyer": True},
+    "boutique": {"name": "Boutique Nour (démo)", "wilaya": 19, "is_seller": True},
     "hote": {"name": "Entrepôts Hauts Plateaux (démo)", "wilaya": 19, "is_host": True},
     "express": {"name": "Express 58 (démo)", "wilaya": 16, "is_company": True},
     "rapide": {"name": "Rapide Est (démo)", "wilaya": 25, "is_company": True},
@@ -139,15 +138,14 @@ def _storage_and_requests(db, orgs, locs) -> None:
         m = start.month - 1 + i
         db.add(SettlementLine(booking_id=b.id, party_org_id=orgs["hote"].id, payer_org_id=orgs["grossiste"].id, kind="HOST_FEE",
                               amount_da=54000, due_date=date(start.year + m // 12, m % 12 + 1, 1), note=f"Loyer mois {i + 1}/3 (démo)"))
-    r = Request(kind="PRODUCT", buyer_org_id=orgs["boutique"].id, title="Sucre cristallisé 50 kg", category_id="alimentation", qty=30,
-                target_price_da=4800, wilaya=19, needed_by=date.today() + timedelta(days=14),
-                description="Pour la rentrée, livraison à Sétif. Démo.")
+    r = Request(kind="SPACE", buyer_org_id=orgs["boutique"].id, title="Cherche 150 m² au frais près de Sétif", wilaya=19, surface_m2=150,
+                space_type="CHILLED", budget_da=120000, needed_by=date.today() + timedelta(days=21),
+                description="Produits laitiers, entrée de stock dans 3 semaines. Démo.")
     db.add(r)
     db.flush()
-    for k in ("grossiste", "import"):
-        db.add(RequestMatch(request_id=r.id, org_id=orgs[k].id))
+    db.add(RequestMatch(request_id=r.id, org_id=orgs["hote"].id))
     boutique_user = db.scalar(select(User).where(User.email == f"boutique{DOMAIN}"))
-    db.add(SavedSearch(user_id=boutique_user.id, kind="products", query="café", filters={}, alert=True))
+    db.add(SavedSearch(user_id=boutique_user.id, kind="spaces", query="froid", filters={}, alert=True))
 
 
 def reset(db) -> None:
@@ -196,6 +194,8 @@ def seed(db) -> None:
         print("Demo data already present (use --reset to recreate).")
         return
     orgs = {k: Organization(verification="VERIFIED", **v) for k, v in ORGS.items()}
+    for o in orgs.values():
+        o.is_buyer = bool(o.is_seller)  # every seller can also buy
     db.add_all(orgs.values())
     db.flush()
     pw = hash_password(DEMO_PASSWORD)
@@ -212,8 +212,7 @@ def seed(db) -> None:
     db.flush()
     for org_key, sku, name, cat, unit, w, contents, mo, exact, stock, low, tiers, desc in PRODUCTS:
         p = Product(seller_org_id=orgs[org_key].id, sku=sku, name=name, category_id=cat, unit=unit, weight_g=w,
-                    contents=contents, min_order_qty=mo, show_exact_stock=exact, description=desc, status="PUBLISHED",
-                    is_demo=True, tiers=[PriceTier(min_qty=q, unit_price_da=pr) for q, pr in tiers])
+                    contents=contents, description=desc, status="ACTIVE", is_demo=True)
         db.add(p)
         db.flush()
         db.add(StockLevel(product_id=p.id, location_id=locs[org_key].id, stock_qty=stock, low_stock_at=low))

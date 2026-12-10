@@ -20,6 +20,7 @@ from ..models import (
     SettlementLine,
     Space,
     StockLevel,
+    StockLocation,
     StockTransfer,
     Tariff,
     User,
@@ -52,53 +53,40 @@ def _sum(db, col, *where) -> int:
     return int(db.scalar(select(func.coalesce(func.sum(col), 0)).where(*where)) or 0)
 
 
-@router.get("/buyer")
-def buyer(ctx: Auth):
-    org = ctx.require_org("buyer")
-    db = ctx.db
-    mine = Order.buyer_org_id == org.id
-    done = (Order.status == "COMPLETED", mine)
-    return {
-        "openOrders": _count(db, select(Order.id).where(mine, Order.status.in_(["PLACED", "CONFIRMED", "IN_DELIVERY"]))),
-        "toConfirm": _count(db, select(Order.id).where(mine, Order.status == "PLACED")),
-        "completedMonth": _count(db, select(Order.id).where(*done, Order.created_at >= _month())),
-        "spentDa": _sum(db, Order.goods_total_da + Order.delivery_fee_da, *done),
-        "marginDa": _sum(db, Order.resale_total_da - Order.goods_total_da, *done, Order.destination == "CUSTOMER"),
-        "customers": _count(db, select(Order.recipient_phone).where(mine, Order.destination == "CUSTOMER").distinct()),
-        "openRequests": _count(db, select(Request.id).where(Request.buyer_org_id == org.id, Request.status.in_(["OPEN", "MATCHED"]))),
-        "offersToReview": _count(db, select(Offer.id).join(Request).where(Request.buyer_org_id == org.id, Offer.status == "SENT")),
-        "bookings": _count(db, select(Booking.id).where(Booking.merchant_org_id == org.id, Booking.status.in_(["REQUESTED", "ACCEPTED", "ACTIVE"]))),
-        "toReceiveDa": _sum(db, SettlementLine.amount_da, SettlementLine.party_org_id == org.id, SettlementLine.status == "DUE"),
-    }
-
-
 @router.get("/seller")
 def seller(ctx: Auth):
     org = ctx.require_org("seller")
     db = ctx.db
     mine = Order.seller_org_id == org.id
     levels = db.execute(
-        select(Product.id, Product.name, Product.unit, func.sum(StockLevel.stock_qty - StockLevel.reserved_qty).label("avail"),
-               func.min(StockLevel.low_stock_at).label("low"))
-        .join(StockLevel, StockLevel.product_id == Product.id)
-        .where(Product.seller_org_id == org.id, Product.status == "PUBLISHED")
-        .group_by(Product.id)
+        select(Product.id, Product.name, Product.unit, StockLocation.kind,
+               (StockLevel.stock_qty - StockLevel.reserved_qty).label("avail"), StockLevel.low_stock_at.label("low"))
+        .join(StockLevel, StockLevel.product_id == Product.id).join(StockLocation, StockLocation.id == StockLevel.location_id)
+        .where(Product.seller_org_id == org.id, Product.status != "ARCHIVED")
     ).all()
-    low = sorted([r for r in levels if r.avail < r.low], key=lambda r: r.avail)
+    per_product: dict[str, dict] = {}
+    for r in levels:
+        p = per_product.setdefault(r.id, {"id": r.id, "name": r.name, "unit": r.unit, "available": 0, "low": 0})
+        p["available"] += int(r.avail)
+        p["low"] += int(r.low)
+    low = sorted((p for p in per_product.values() if p["available"] < p["low"]), key=lambda p: p["available"])
     return {
-        "toConfirm": _count(db, select(Order.id).where(mine, Order.status == "PLACED")),
         "inDelivery": _count(db, select(Order.id).where(mine, Order.status.in_(["CONFIRMED", "IN_DELIVERY"]))),
-        "completedMonth": _count(db, select(Order.id).where(mine, Order.status == "COMPLETED", Order.created_at >= _month())),
-        "revenueMonthDa": _sum(db, Order.goods_total_da, mine, Order.status == "COMPLETED", Order.created_at >= _month()),
+        "deliveredToday": len(_delivered_since(db, _today(), Parcel.order_id.in_(select(Order.id).where(mine)))),
+        "deliveredMonth": _count(db, select(Order.id).where(mine, Order.status == "COMPLETED", Order.created_at >= _month())),
         "returnsPending": _count(db, select(Parcel.id).join(Order).where(mine, Parcel.status == "RETURN_IN_TRANSIT")),
-        "published": _count(db, select(Product.id).where(Product.seller_org_id == org.id, Product.status == "PUBLISHED")),
-        "drafts": _count(db, select(Product.id).where(Product.seller_org_id == org.id, Product.status == "DRAFT")),
-        "incomingRequests": _count(db, select(Request.id).join(RequestMatch).where(RequestMatch.org_id == org.id, RequestMatch.muted.is_(False),
-                                                                                  Request.status.in_(["OPEN", "MATCHED"]))),
-        "offersSent": _count(db, select(Offer.id).where(Offer.seller_org_id == org.id, Offer.status == "SENT")),
         "toReceiveDa": _sum(db, SettlementLine.amount_da, SettlementLine.party_org_id == org.id, SettlementLine.payer_org_id != org.id,
                             SettlementLine.status == "DUE"),
-        "lowStock": [{"id": r.id, "name": r.name, "unit": r.unit, "available": int(r.avail)} for r in low[:6]],
+        "toPayDa": _sum(db, SettlementLine.amount_da, SettlementLine.payer_org_id == org.id, SettlementLine.party_org_id != org.id,
+                        SettlementLine.status == "DUE"),
+        "products": len(per_product),
+        "unitsOwn": sum(int(r.avail) for r in levels if r.kind == "OWN"),
+        "unitsWarehouse": sum(int(r.avail) for r in levels if r.kind == "HOST_SPACE"),
+        "activeBookings": _count(db, select(Booking.id).where(Booking.merchant_org_id == org.id, Booking.status.in_(["ACCEPTED", "ACTIVE"]))),
+        "transfersPending": _count(db, select(StockTransfer.id).where(StockTransfer.merchant_org_id == org.id,
+                                                                       StockTransfer.status.in_(["CREATED", "IN_TRANSIT"]))),
+        "offersToReview": _count(db, select(Offer.id).join(Request).where(Request.buyer_org_id == org.id, Offer.status == "SENT")),
+        "lowStock": low[:6],
     }
 
 
@@ -120,6 +108,8 @@ def host(ctx: Auth):
         "feesDueDa": _sum(db, SettlementLine.amount_da, SettlementLine.party_org_id == org.id, SettlementLine.status == "DUE"),
         "incomingRequests": _count(db, select(Request.id).join(RequestMatch).where(RequestMatch.org_id == org.id, RequestMatch.muted.is_(False),
                                                                                   Request.status.in_(["OPEN", "MATCHED"]))),
+        "toPrepare": _count(db, select(Order.id).join(StockLocation, StockLocation.id == Order.location_id).join(Space, Space.id == StockLocation.space_id)
+                            .where(Space.host_org_id == org.id, Order.status == "CONFIRMED")),
     }
 
 
@@ -168,7 +158,7 @@ def admin(ctx: Auth):
         "users": _count(db, select(User.id)),
         "orgs": _count(db, select(Organization.id)),
         "pending": _count(db, select(Organization.id).where(Organization.verification == "PENDING")),
-        "products": _count(db, select(Product.id).where(Product.status == "PUBLISHED")),
+        "products": _count(db, select(Product.id).where(Product.status != "ARCHIVED")),
         "spaces": _count(db, select(Space.id).where(Space.status == "PUBLISHED")),
         "ordersMonth": _count(db, select(Order.id).where(Order.created_at >= _month())),
         "deliveredMonth": _count(db, select(Order.id).where(Order.status == "COMPLETED", Order.created_at >= _month())),

@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Silo — stock, espaces, livraison",
     short_name: "Silo",
-    description: "Cherchez du stock, cherchez un espace, faites livrer. Algérie.",
+    description: "Trouvez un entrepôt, stockez, livrez vos clients. Algérie.",
     start_url: "/",
     display: "standalone",
     background_color: "#FFFFFF",
@@ -16,7 +16,8 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: "/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
     shortcuts: [
-      { name: "Rechercher", url: "/search" },
+      { name: "Chercher un entrepôt", url: "/search" },
+      { name: "Nouvelle livraison", url: "/s/shipments/new" },
       { name: "Missions livreur", url: "/k" },
     ],
   };

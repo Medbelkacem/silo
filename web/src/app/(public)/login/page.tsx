@@ -12,8 +12,8 @@ import { homeFor } from "@/lib/nav";
 const DEMO = process.env.NEXT_PUBLIC_DEMO_ACCOUNTS === "enabled";
 const DEMO_PW = "silo2026";
 const DEMO_ACCOUNTS: [string, string][] = [
-  ["boutique", "Acheteur"], ["grossiste", "Vendeur Batna"], ["import", "Vendeur Oran"], ["hote", "Hôte d'espace"],
-  ["express", "Société de livraison"], ["livreur", "Livreur"], ["admin", "Admin"],
+  ["grossiste", "Vendeur (Batna, stock en entrepôt)"], ["import", "Vendeur (Oran)"], ["boutique", "Vendeur (Sétif)"],
+  ["hote", "Propriétaire de stock"], ["express", "Société de livraison"], ["livreur", "Livreur"], ["admin", "Admin"],
 ];
 
 export default function LoginPage() {

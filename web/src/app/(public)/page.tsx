@@ -11,13 +11,13 @@ export default async function Landing() {
   ];
   return (
     <main>
-      <section className="mx-auto flex max-w-[1180px] flex-col gap-6 px-4 pb-12 pt-10 desk:px-8 desk:pb-20 desk:pt-20">
-        <h1 className="max-w-[16ch] text-[40px] font-extrabold leading-[44px] tracking-[-1.5px] desk:text-[64px] desk:leading-[68px] desk:tracking-[-2.5px]">{t("title")}</h1>
+      <section className="mx-auto flex max-w-[1180px] flex-col gap-6 px-4 pb-12 pt-10 md:px-6 desk:px-8 desk:pb-20 desk:pt-20">
+        <h1 className="max-w-[18ch] text-[40px] font-extrabold leading-[44px] tracking-[-1.5px] desk:text-[64px] desk:leading-[68px] desk:tracking-[-2.5px]">{t("title")}</h1>
         <p className="max-w-[60ch] text-[17px] leading-7 text-muted">{t("subtitle")}</p>
         <div className="max-w-[760px]"><SearchBar autoFocus /></div>
       </section>
       <section className="border-t border-hairline">
-        <div className="mx-auto max-w-[1180px] px-4 py-10 desk:px-8">
+        <div className="mx-auto max-w-[1180px] px-4 py-10 md:px-6 desk:px-8">
           <h2 className="pb-6 text-xs font-bold uppercase tracking-[.5px] text-muted">{t("howTitle")}</h2>
           <ol className="flex flex-col desk:flex-row">
             {steps.map((s, i) => (

@@ -35,11 +35,11 @@ export function BookSpace({ space }: { space: SpaceDetail }) {
   const router = useRouter();
   const s = useSession();
   const org = s.data?.org;
-  const act = useAction({ onSuccess: () => router.push(org?.isSeller ? "/s/bookings" : "/b/bookings") });
+  const act = useAction({ onSuccess: () => router.push("/s/bookings") });
   const [tomorrow] = useState(() => new Date(Date.now() + 86400000).toISOString().slice(0, 10));
   const [f, setF] = useState({ surface: "", pallets: "", start: tomorrow, months: String(space.minTermMonths), message: "" });
   if (s.isPending) return null;
-  if (!s.data || !(org?.isBuyer || org?.isSeller)) {
+  if (!s.data || !org?.isSeller) {
     return (
       <aside className="flex flex-col gap-3 rounded-[24px] border border-hairline p-5">
         <h2 className="text-lg font-extrabold">{t("book")}</h2>
@@ -104,7 +104,7 @@ function BookingRow({ b, actions, viewer }: { b: BookingT; actions?: React.React
   );
 }
 
-export function MerchantBookings({ area }: { area: "b" | "s" }) {
+export function MerchantBookings({ area = "s" }: { area?: "s" }) {
   const t = useTranslations("storage");
   const q = useTyped("/merchant/bookings", list(BookingT));
   const act = useAction();

@@ -12,7 +12,7 @@ const mono = JetBrains_Mono({ subsets: ["latin"], weight: ["500", "700"], variab
 
 export const metadata: Metadata = {
   title: { default: "Silo", template: "%s · Silo" },
-  description: "Cherchez du stock, cherchez un espace, faites livrer. Algérie.",
+  description: "Trouvez un entrepôt, stockez, livrez vos clients. Algérie.",
   applicationName: "Silo",
   icons: { icon: "/icon.svg", apple: "/apple-touch-icon.png" },
   appleWebApp: { capable: true, title: "Silo", statusBarStyle: "default" },

@@ -1,20 +1,18 @@
-"""Requests ("wanted" posts), matching and offers (brief §3 'Not found? Post a request', flow C)."""
+"""Storage requests: a seller posts "I'm looking for space", up to 20 matching warehouse owners are notified and reply
+with offers; accepting an offer creates a booking request for the host to confirm."""
 
 from datetime import date
-from typing import Literal
 
 from fastapi import APIRouter
 from pydantic import Field
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, select
 
 from ..deps import Auth, err
 from ..events import record
-from ..models import Booking, Offer, Order, OrderItem, Organization, Product, Request, RequestMatch, Space
+from ..models import Booking, Offer, Organization, Request, RequestMatch, Space
 from ..notify import notify
-from ..schemas import In, OrderIn, order_out
-from ..security import order_number
+from ..schemas import In
 from ..services import move
-from .public import _visible_product, quotes
 
 router = APIRouter(tags=["market"])
 
@@ -22,12 +20,8 @@ MAX_MATCHES = 20
 
 
 class RequestIn(In):
-    kind: Literal["PRODUCT", "SPACE"]
     title: str = Field(min_length=3, max_length=160)
     description: str = Field(default="", max_length=2000)
-    category_id: str | None = None
-    qty: int | None = Field(default=None, gt=0)
-    target_price_da: int | None = Field(default=None, ge=0)
     wilaya: int = Field(ge=1, le=58)
     needed_by: date | None = None
     surface_m2: int | None = Field(default=None, gt=0)
@@ -36,19 +30,12 @@ class RequestIn(In):
 
 
 class OfferIn(In):
-    product_id: str | None = None
-    space_id: str | None = None
-    qty: int | None = Field(default=None, gt=0)
-    unit_price_da: int = Field(ge=0, le=10**9)
+    space_id: str
+    unit_price_da: int = Field(ge=0, le=10**9)  # per month
     message: str = Field(default="", max_length=500)
 
 
-class AcceptProductIn(OrderIn):
-    product_id: str = ""  # taken from the offer
-    qty: int = 1  # taken from the offer
-
-
-class AcceptSpaceIn(In):
+class AcceptIn(In):
     start_date: date
     months: int = Field(ge=1, le=120)
 
@@ -59,44 +46,31 @@ def _expire(db, r: Request) -> None:
 
 
 def match(db, r: Request) -> list[str]:
-    """Up to 20 verified providers by category, keywords and wilaya. Stock in the wilaya ranks first."""
-    words = [w for w in r.title.lower().split() if len(w) >= 3][:5]
-    if r.kind == "PRODUCT":
-        conds = []
-        if r.category_id:
-            conds.append(Product.category_id == r.category_id)
-        conds += [func.lower(Product.name).contains(w) for w in words]
-        if not conds:
-            return []
-        rows = db.execute(
-            select(Product.seller_org_id, Product.name, Product.category_id, Organization.wilaya)
-            .join(Organization, Organization.id == Product.seller_org_id)
-            .where(Product.status == "PUBLISHED", Organization.verification == "VERIFIED", Organization.id != r.buyer_org_id, or_(*conds))
-        ).all()
-        # Relevance per seller: title words found in a product name, then category, then same wilaya.
-        best: dict[str, tuple[int, int, int]] = {}
-        for x in rows:
-            name = x.name.lower()
-            score = (sum(w in name for w in words), int(x.category_id == r.category_id), int(x.wilaya == r.wilaya))
-            best[x.seller_org_id] = max(score, best.get(x.seller_org_id, (0, 0, 0)))
-        ids = sorted(best, key=lambda k: best[k], reverse=True)
-    else:
-        stmt = (select(Space.host_org_id, Space.wilaya).join(Organization, Organization.id == Space.host_org_id)
-                .where(Space.status == "PUBLISHED", Organization.verification == "VERIFIED", Organization.id != r.buyer_org_id))
-        if r.space_type:
-            stmt = stmt.where(Space.type == r.space_type)
-        rows = db.execute(stmt).all()
-        ordered = sorted(rows, key=lambda x: x.wilaya != r.wilaya)
-        ids = list(dict.fromkeys(x.host_org_id for x in ordered))
-    return list(dict.fromkeys(ids))[:MAX_MATCHES]
+    """Verified hosts with a published space of the requested type; same wilaya first, then the others. At most 20."""
+    stmt = (select(Space.host_org_id, Space.wilaya, Space.surface_m2).join(Organization, Organization.id == Space.host_org_id)
+            .where(Space.status == "PUBLISHED", Organization.verification == "VERIFIED", Organization.id != r.buyer_org_id))
+    if r.space_type:
+        stmt = stmt.where(Space.type == r.space_type)
+    rows = db.execute(stmt).all()
+    fits = [x for x in rows if not r.surface_m2 or not x.surface_m2 or x.surface_m2 >= r.surface_m2]
+    ordered = sorted(fits, key=lambda x: x.wilaya != r.wilaya)
+    return list(dict.fromkeys(x.host_org_id for x in ordered))[:MAX_MATCHES]
+
+
+def offer_out(o: Offer) -> dict:
+    return {
+        "id": o.id, "requestId": o.request_id, "status": o.status, "unitPriceDa": o.unit_price_da, "message": o.message,
+        "createdAt": o.created_at.isoformat(), "seller": {"id": o.seller.id, "name": o.seller.name, "wilaya": o.seller.wilaya},
+        "space": {"id": o.space.id, "title": o.space.title, "wilaya": o.space.wilaya, "commune": o.space.commune,
+                  "surfaceM2": o.space.surface_m2, "type": o.space.type} if o.space else None,
+    }
 
 
 def request_out(db, r: Request, *, with_offers: bool, viewer_org: str | None = None) -> dict:
     out = {
-        "id": r.id, "kind": r.kind, "title": r.title, "description": r.description, "categoryId": r.category_id, "qty": r.qty,
-        "targetPriceDa": r.target_price_da, "wilaya": r.wilaya, "neededBy": r.needed_by.isoformat() if r.needed_by else None,
-        "surfaceM2": r.surface_m2, "spaceType": r.space_type, "budgetDa": r.budget_da, "status": r.status,
-        "createdAt": r.created_at.isoformat(), "buyer": {"id": r.buyer.id, "name": r.buyer.name},
+        "id": r.id, "title": r.title, "description": r.description, "wilaya": r.wilaya,
+        "neededBy": r.needed_by.isoformat() if r.needed_by else None, "surfaceM2": r.surface_m2, "spaceType": r.space_type,
+        "budgetDa": r.budget_da, "status": r.status, "createdAt": r.created_at.isoformat(), "buyer": {"id": r.buyer.id, "name": r.buyer.name},
         "offerCount": db.scalar(select(func.count()).select_from(Offer).where(Offer.request_id == r.id)) or 0,
         "matchedCount": db.scalar(select(func.count()).select_from(RequestMatch).where(RequestMatch.request_id == r.id)) or 0,
     }
@@ -108,36 +82,26 @@ def request_out(db, r: Request, *, with_offers: bool, viewer_org: str | None = N
     return out
 
 
-def offer_out(o: Offer) -> dict:
-    return {
-        "id": o.id, "requestId": o.request_id, "status": o.status, "unitPriceDa": o.unit_price_da, "qty": o.qty,
-        "totalDa": o.unit_price_da * (o.qty or 1), "message": o.message, "createdAt": o.created_at.isoformat(),
-        "seller": {"id": o.seller.id, "name": o.seller.name, "wilaya": o.seller.wilaya},
-        "product": {"id": o.product.id, "name": o.product.name, "unit": o.product.unit} if o.product else None,
-        "space": {"id": o.space.id, "title": o.space.title, "wilaya": o.space.wilaya, "commune": o.space.commune} if o.space else None,
-    }
+# ---------------- seller (merchant) side
 
-
-# ---------------- buyer side
-
-@router.post("/buyer/requests")
+@router.post("/merchant/requests")
 def create_request(body: RequestIn, ctx: Auth):
-    org = ctx.require_org("buyer")
+    org = ctx.require_org("seller")
     db = ctx.db
-    r = Request(buyer_org_id=org.id, **body.model_dump())
+    r = Request(kind="SPACE", buyer_org_id=org.id, **body.model_dump())
     db.add(r)
     db.flush()
     record(db, "request", r.id, "OPEN", ctx.user.id)
     for oid in match(db, r):
         db.add(RequestMatch(request_id=r.id, org_id=oid))
-        notify(db, f"Nouvelle demande : {r.title}", f"/{'s' if r.kind == 'PRODUCT' else 'h'}/requests/{r.id}", org_id=oid, kind="request")
+        notify(db, f"Nouvelle demande d'espace : {r.title}", f"/h/requests/{r.id}", org_id=oid, kind="request")
     db.commit()
     return request_out(db, r, with_offers=True)
 
 
-@router.get("/buyer/requests")
+@router.get("/merchant/requests")
 def my_requests(ctx: Auth):
-    org = ctx.require_org("buyer")
+    org = ctx.require_org("seller")
     rows = ctx.db.scalars(select(Request).where(Request.buyer_org_id == org.id).order_by(Request.created_at.desc())).all()
     for r in rows:
         _expire(ctx.db, r)
@@ -146,14 +110,14 @@ def my_requests(ctx: Auth):
 
 
 def _my_request(ctx, rid: str) -> Request:
-    org = ctx.require_org("buyer")
+    org = ctx.require_org("seller")
     r = ctx.db.get(Request, rid)
     if not r or r.buyer_org_id != org.id:
         raise err(404, "not_found", "Demande introuvable")
     return r
 
 
-@router.get("/buyer/requests/{rid}")
+@router.get("/merchant/requests/{rid}")
 def my_request(rid: str, ctx: Auth):
     r = _my_request(ctx, rid)
     _expire(ctx.db, r)
@@ -161,7 +125,7 @@ def my_request(rid: str, ctx: Auth):
     return request_out(ctx.db, r, with_offers=True)
 
 
-@router.post("/buyer/requests/{rid}/close")
+@router.post("/merchant/requests/{rid}/close")
 def close_request(rid: str, ctx: Auth):
     r = _my_request(ctx, rid)
     move(ctx.db, "request", r, "CLOSED", ctx.user.id)
@@ -171,8 +135,8 @@ def close_request(rid: str, ctx: Auth):
     return request_out(ctx.db, r, with_offers=True)
 
 
-def _offer_for_buyer(ctx, oid: str) -> tuple[Offer, Request]:
-    org = ctx.require_org("buyer")
+def _offer_for_me(ctx, oid: str) -> tuple[Offer, Request]:
+    org = ctx.require_org("seller")
     o = ctx.db.get(Offer, oid)
     r = ctx.db.get(Request, o.request_id) if o else None
     if not o or not r or r.buyer_org_id != org.id:
@@ -182,55 +146,19 @@ def _offer_for_buyer(ctx, oid: str) -> tuple[Offer, Request]:
     return o, r
 
 
-@router.post("/buyer/offers/{oid}/decline")
+@router.post("/merchant/offers/{oid}/decline")
 def decline_offer(oid: str, ctx: Auth):
-    o, r = _offer_for_buyer(ctx, oid)
+    o, r = _offer_for_me(ctx, oid)
     move(ctx.db, "offer", o, "DECLINED", ctx.user.id)
-    notify(ctx.db, f"Offre refusée : {r.title}", "/s/offers", org_id=o.seller_org_id, kind="offer")
+    notify(ctx.db, f"Offre refusée : {r.title}", "/h/offers", org_id=o.seller_org_id, kind="offer")
     ctx.db.commit()
     return request_out(ctx.db, r, with_offers=True)
 
 
-@router.post("/buyer/offers/{oid}/accept-product")
-def accept_product(oid: str, body: AcceptProductIn, ctx: Auth):
-    """Accepting a product offer places an order at the offered price (flow C)."""
-    o, r = _offer_for_buyer(ctx, oid)
-    db = ctx.db
-    if not o.product_id:
-        raise err(422, "not_product", "Ce n'est pas une offre produit")
-    p = _visible_product(db, o.product_id)
-    qty = o.qty or r.qty or p.min_order_qty
-    q = next((x for x in quotes(db, p, qty, body.wilaya) if x["companyId"] == body.company_org_id), None)
-    if not q:
-        raise err(422, "no_delivery", "Cette société ne livre pas cette destination pour ce stock")
-    if body.destination == "CUSTOMER" and body.resale_total_da is None:
-        raise err(422, "resale_required", "Indiquez le prix payé par votre client")
-    order = Order(
-        number=order_number(), buyer_org_id=r.buyer_org_id, seller_org_id=o.seller_org_id, company_org_id=body.company_org_id,
-        location_id=q["locationId"], destination=body.destination, recipient_name=body.recipient_name,
-        recipient_phone=body.recipient_phone, wilaya=body.wilaya, commune=body.commune, address=body.address, landmark=body.landmark,
-        goods_total_da=o.unit_price_da * qty, delivery_fee_da=q["feeDa"],
-        resale_total_da=body.resale_total_da if body.destination == "CUSTOMER" else None,
-        items=[OrderItem(product_id=p.id, product_name=p.name, qty=qty, unit_price_da=o.unit_price_da)],
-    )
-    db.add(order)
-    db.flush()
-    record(db, "order", order.id, "PLACED", ctx.user.id, {"fromOffer": o.id})
-    move(db, "offer", o, "ACCEPTED", ctx.user.id, {"order": order.id})
-    if r.status == "OPEN":
-        move(db, "request", r, "MATCHED", ctx.user.id)
-    notify(db, f"Offre acceptée, commande {order.number}", f"/s/orders/{order.id}", org_id=o.seller_org_id, kind="order")
-    db.commit()
-    db.refresh(order)
-    return order_out(order, viewer="buyer")
-
-
-@router.post("/buyer/offers/{oid}/accept-space")
-def accept_space(oid: str, body: AcceptSpaceIn, ctx: Auth):
-    """Accepting a host's offer creates a booking request at the offered monthly price, for the host to confirm."""
-    o, r = _offer_for_buyer(ctx, oid)
-    if not o.space_id:
-        raise err(422, "not_space", "Ce n'est pas une offre d'espace")
+@router.post("/merchant/offers/{oid}/accept")
+def accept_offer(oid: str, body: AcceptIn, ctx: Auth):
+    """Creates a booking request at the offered monthly price; the host still confirms it (capacity check)."""
+    o, r = _offer_for_me(ctx, oid)
     b = Booking(space_id=o.space_id, merchant_org_id=r.buyer_org_id, surface_m2=r.surface_m2, start_date=body.start_date,
                 months=body.months, price_da=o.unit_price_da, message=f"Suite à l'offre sur « {r.title} »")
     ctx.db.add(b)
@@ -244,17 +172,11 @@ def accept_space(oid: str, body: AcceptSpaceIn, ctx: Auth):
     return {"bookingId": b.id}
 
 
-# ---------------- provider side (sellers and hosts)
-
-def _provider(ctx) -> Organization:
-    if not ctx.org or not (ctx.org.is_seller or ctx.org.is_host):
-        raise err(403, "forbidden", "Réservé aux vendeurs et hôtes")
-    return ctx.org
-
+# ---------------- warehouse owner side
 
 @router.get("/provider/requests")
 def incoming(ctx: Auth):
-    org = _provider(ctx)
+    org = ctx.require_org("host")
     rows = ctx.db.scalars(
         select(Request).join(RequestMatch, RequestMatch.request_id == Request.id)
         .where(RequestMatch.org_id == org.id, RequestMatch.muted.is_(False)).order_by(Request.created_at.desc())
@@ -266,7 +188,7 @@ def incoming(ctx: Auth):
 
 
 def _matched(ctx, rid: str) -> tuple[Organization, Request]:
-    org = _provider(ctx)
+    org = ctx.require_org("host")
     r = ctx.db.get(Request, rid)
     if not r or not ctx.db.get(RequestMatch, (rid, org.id)):
         raise err(404, "not_found", "Demande introuvable")
@@ -281,7 +203,7 @@ def incoming_one(rid: str, ctx: Auth):
 
 @router.post("/provider/requests/{rid}/mute")
 def mute(rid: str, ctx: Auth):
-    org, _r = _matched(ctx, rid)
+    org, _ = _matched(ctx, rid)
     ctx.db.get(RequestMatch, (rid, org.id)).muted = True
     ctx.db.commit()
     return {"ok": True}
@@ -293,27 +215,21 @@ def make_offer(rid: str, body: OfferIn, ctx: Auth):
     db = ctx.db
     if r.status not in ("OPEN", "MATCHED"):
         raise err(409, "closed", "Cette demande n'accepte plus d'offres")
-    if r.kind == "PRODUCT":
-        p = db.get(Product, body.product_id or "")
-        if not p or p.seller_org_id != org.id or p.status != "PUBLISHED":
-            raise err(422, "bad_product", "Choisissez un de vos produits publiés")
-        o = Offer(request_id=r.id, seller_org_id=org.id, product_id=p.id, qty=body.qty or r.qty, unit_price_da=body.unit_price_da, message=body.message)
-    else:
-        s = db.get(Space, body.space_id or "")
-        if not s or s.host_org_id != org.id or s.status != "PUBLISHED":
-            raise err(422, "bad_space", "Choisissez un de vos espaces publiés")
-        o = Offer(request_id=r.id, seller_org_id=org.id, space_id=s.id, unit_price_da=body.unit_price_da, message=body.message)
+    s = db.get(Space, body.space_id)
+    if not s or s.host_org_id != org.id or s.status != "PUBLISHED":
+        raise err(422, "bad_space", "Choisissez un de vos espaces publiés")
+    o = Offer(request_id=r.id, seller_org_id=org.id, space_id=s.id, unit_price_da=body.unit_price_da, message=body.message)
     db.add(o)
     db.flush()
     record(db, "offer", o.id, "SENT", ctx.user.id, {"request": r.id})
-    notify(db, f"Nouvelle offre de {org.name} pour « {r.title} »", f"/b/requests/{r.id}", org_id=r.buyer_org_id, kind="offer")
+    notify(db, f"Nouvelle offre de {org.name} pour « {r.title} »", f"/s/requests/{r.id}", org_id=r.buyer_org_id, kind="offer")
     db.commit()
     return offer_out(o)
 
 
 @router.get("/provider/offers")
 def my_offers(ctx: Auth):
-    org = _provider(ctx)
+    org = ctx.require_org("host")
     rows = ctx.db.scalars(select(Offer).where(Offer.seller_org_id == org.id).order_by(Offer.created_at.desc())).all()
     items = []
     for o in rows:
@@ -324,7 +240,7 @@ def my_offers(ctx: Auth):
 
 @router.post("/provider/offers/{oid}/withdraw")
 def withdraw(oid: str, ctx: Auth):
-    org = _provider(ctx)
+    org = ctx.require_org("host")
     o = ctx.db.get(Offer, oid)
     if not o or o.seller_org_id != org.id:
         raise err(404, "not_found", "Offre introuvable")

@@ -22,14 +22,14 @@ export function Checklist({ kind, embedded }: { kind: "seller" | "host"; embedde
   const published = (items.data?.items ?? []).some((r) => r.status === "PUBLISHED");
   const base = kind === "seller" ? "/s" : "/h";
 
-  const steps: Step[] = [
+  const steps: Step[] = kind === "seller" ? [
+    { key: "stock", title: t("addStock"), body: t("addStockBody"), href: "/s/products/new", done: count > 0 },
+    { key: "warehouse", title: t("findWarehouse"), body: t("findWarehouseBody"), href: "/search", done: false },
+    { key: "ship", title: t("firstShipment"), body: t("firstShipmentBody"), href: "/s/shipments/new", done: false },
+  ] : [
     { key: "verify", title: t("verify"), body: t("verifyBody"), href: `${base}/profile`, done: verified },
-    kind === "seller"
-      ? { key: "add", title: t("addProduct"), body: t("addProductBody"), href: "/s/products/new", done: count > 0 }
-      : { key: "add", title: t("addSpace"), body: t("addSpaceBody"), href: "/h/spaces/new", done: count > 0 },
-    kind === "seller"
-      ? { key: "publish", title: t("publish"), body: t("publishBody"), href: "/s/products", done: published }
-      : { key: "publish", title: t("publishSpace"), body: t("publishSpaceBody"), href: "/h/spaces", done: published },
+    { key: "add", title: t("addSpace"), body: t("addSpaceBody"), href: "/h/spaces/new", done: count > 0 },
+    { key: "publish", title: t("publishSpace"), body: t("publishSpaceBody"), href: "/h/spaces", done: published },
   ];
 
   return (

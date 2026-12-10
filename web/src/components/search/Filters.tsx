@@ -1,8 +1,8 @@
 "use client";
 import { useLocale, useTranslations } from "next-intl";
-import { Field, Input, Select, Toggle } from "@/components/ui/Field";
+import { Field, Input, Select } from "@/components/ui/Field";
 import { WILAYAS } from "@/lib/ref/wilayas";
-import { AVAILABILITY_BANDS, CATEGORIES, SPACE_SERVICES, SPACE_TYPES, label } from "@/lib/ref/reference";
+import { SPACE_SERVICES, SPACE_TYPES, label } from "@/lib/ref/reference";
 import clsx from "clsx";
 
 export type FilterValues = Record<string, string>;
@@ -29,41 +29,6 @@ function NumberField({ name, labelText, values, set }: { name: string; labelText
     <Field label={labelText}>
       {(id) => <Input id={id} inputMode="numeric" className="num" value={values[name] ?? ""} onChange={(e) => set(name, e.target.value.replace(/\D/g, ""))} />}
     </Field>
-  );
-}
-
-export function ProductFiltersForm({ values, set }: { values: FilterValues; set: (k: string, v: string) => void }) {
-  const t = useTranslations("search");
-  const locale = useLocale();
-  return (
-    <div className="flex flex-col gap-4">
-      <WilayaSelect value={values.wilaya ?? ""} onChange={(v) => set("wilaya", v)} />
-      <Field label={t("category")}>
-        {(id) => (
-          <Select id={id} value={values.category ?? ""} onChange={(e) => set("category", e.target.value)}>
-            <option value="">{t("anyCategory")}</option>
-            {CATEGORIES.map((c) => <option key={c.id} value={c.id}>{label(CATEGORIES, c.id, locale)}</option>)}
-          </Select>
-        )}
-      </Field>
-      <div className="grid grid-cols-2 gap-3">
-        <NumberField name="priceMin" labelText={t("priceMin")} values={values} set={set} />
-        <NumberField name="priceMax" labelText={t("priceMax")} values={values} set={set} />
-      </div>
-      <NumberField name="minOrderMax" labelText={t("minOrderMax")} values={values} set={set} />
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1.5 text-sm font-bold">{t("band")}</legend>
-        <div className="flex flex-wrap gap-2">
-          {[{ id: "", fr: t("anyBand"), ar: t("anyBand") }, ...AVAILABILITY_BANDS].map((b) => (
-            <button key={b.id} type="button" aria-pressed={(values.band ?? "") === b.id} onClick={() => set("band", b.id)}
-              className={clsx("h-9 rounded-full px-4 text-sm", (values.band ?? "") === b.id ? "bg-ink font-bold text-white" : "bg-sand font-semibold")}>
-              {locale === "ar" ? b.ar : b.fr}
-            </button>
-          ))}
-        </div>
-      </fieldset>
-      <Toggle label={t("verifiedOnly")} checked={values.verified === "true"} onChange={(v) => set("verified", v ? "true" : "")} />
-    </div>
   );
 }
 

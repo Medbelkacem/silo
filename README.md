@@ -1,7 +1,10 @@
 # Silo
 
-Search engine for stock in Algeria: find who has a product (or storage space), order it, and have
-it delivered with a QR on the parcel, a 4-digit delivery code and cash on delivery.
+Find a warehouse in Algeria, put your stock in it, and have it delivered to your customers: a QR on
+every parcel, a 4-digit delivery code, cash on delivery collected by independent couriers.
+
+Three kinds of account: **Vendeur** (seller), **Propriétaire de stock** (warehouse owner),
+**Livraison** (delivery company + independent couriers), plus the internal admin.
 
 ```
 api/   FastAPI + SQLAlchemy 2 + Alembic + PostgreSQL   (port 8010)
@@ -35,10 +38,10 @@ Everything in containers: `docker-compose up --build` (web on http://localhost:3
 
 | Account | Role |
 |---|---|
-| `boutique@demo.silo` | Buyer (Sétif), has an open request "Sucre cristallisé 50 kg" |
+| `boutique@demo.silo` | Seller (Sétif), has an open space request "150 m² au frais près de Sétif" |
 | `grossiste@demo.silo` | Seller (Batna), rents 120 m² at El Eulma with 40 bidons stored there |
 | `import@demo.silo` | Seller (Oran) |
-| `hote@demo.silo` | Space host |
+| `hote@demo.silo` | Warehouse owner (4 spaces, one rented by grossiste) |
 | `express@demo.silo`, `rapide@demo.silo` | Delivery companies (with tariffs) |
 | `livreur@demo.silo`, `livreur2@demo.silo` | Independent couriers |
 | `admin@demo.silo` | Silo admin |
@@ -47,31 +50,23 @@ Set `NEXT_PUBLIC_DEMO_ACCOUNTS=enabled` in `web/.env.local` to show one-click de
 
 ## The flow
 
-1. Seller signs up, requests verification, admin verifies, seller adds a product (tiers, stock, pickup).
-2. Company sets tariffs (from wilaya → to wilayas).
-3. Buyer searches, opens the product, orders **to me** or **to my customer** (with the resale price),
-   picks a delivery company (fee from its tariff).
-4. Seller confirms → stock is reserved, a parcel with a QR label is created.
-5. Any courier sees the job on the **Offres** board, claims it, scans the QR at pickup (stock drops),
-   starts the delivery.
-6. The end customer opens the tracking link and reads the 4-digit code; the courier enters it and
-   records the cash. Three failed attempts send the parcel back; the seller confirms the return and
-   stock is restored.
-7. The company marks the cash as received; settlement lines appear for seller, company and buyer.
-8. **Requests:** a search with no result → "Publier une demande" → up to 20 matching sellers or hosts
-   are notified → they send offers → the buyer compares and accepts (creates an order or a booking).
-9. **Storage:** a seller books a host's space (capacity checked) → host accepts (storage agreement,
-   address revealed) → seller sends a stock transfer → host counts and confirms (differences recorded)
-   → the stock is now at the space and the next order to that wilaya ships from it; the host prepares it.
-10. **After the fact:** settlements (mark paid), disputes (freeze lines until an admin resolves),
-    ratings (after completion, average shown from 3), notifications, saved searches with alerts,
-    admin moderation and categories.
+1. **Stock:** a seller adds its products and quantities (private inventory) in its own depot.
+2. **Warehouse:** the seller searches spaces (wilaya, surface, type, price, map) or posts a space request
+   that up to 20 warehouse owners receive; it books a space (capacity checked), the owner accepts
+   (storage agreement, address revealed), the seller sends a stock transfer and the owner counts and
+   confirms it. Monthly rent lines are recorded.
+3. **Delivery:** "Nouvelle livraison": product, quantity, customer, price the customer pays. Silo picks the
+   location closest to the customer, reserves the stock, prints the QR label and texts the tracking link.
+   The warehouse owner prepares parcels that leave from its space without seeing the customer's details.
+4. **Courier:** any courier takes the job from the open board, scans the QR at pickup (stock drops),
+   starts the delivery; the customer reads the 4-digit code on the tracking page; the courier enters it
+   and the cash (works offline, synced later). Three failed attempts send the parcel back and the stock
+   is restored when the seller confirms the return.
+5. **Money (record only):** the company marks the cash received; it owes the seller the price collected
+   and keeps its fee; disputes freeze lines until an admin resolves; ratings after completion.
 
-Also: French/Arabic/darija synonyms in search (`zit` finds "Huile"), distance sort and km, a map view
-for spaces, an SMS outbox (`/a/sms`, console provider), the courier offline queue (works without
-network, syncs later), and opt-in device notifications.
-
-Every change is an append-only event (`/a/audit`).
+Also: FR/AR (RTL), synonyms and distance in search, map view, SMS outbox (`/a/sms`), notifications,
+saved searches with alerts, admin moderation. Every change is an append-only event (`/a/audit`).
 
 ## Tests
 
