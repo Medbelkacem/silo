@@ -5,9 +5,11 @@ from ..deps import Auth, err
 from ..domain.transitions import after_failure
 from ..events import record
 from ..models import Order, Parcel, StockLocation
+from ..notify import notify
 from ..schemas import DeliverIn, FailIn, ScanIn, offer_out, order_out
 from ..security import code_hash, delivery_code
 from ..services import move_order, move_parcel, pick_up
+from .records import create_order_lines
 
 router = APIRouter(prefix="/courier", tags=["courier"])
 
@@ -132,6 +134,10 @@ def deliver(pid: str, body: DeliverIn, ctx: Auth):
     p.collection_gap_reason = body.gap_reason if body.collected_da != p.cod_amount_da else None
     move_parcel(db, p, "DELIVERED", ctx.user.id, {"collected": body.collected_da, "gap": p.collection_gap_reason})
     move_order(db, p.order, "COMPLETED", ctx.user.id)
+    create_order_lines(db, p.order, body.collected_da, p.collection_gap_reason)
+    o = p.order
+    notify(db, f"Commande {o.number} livrée", f"/b/orders/{o.id}", org_id=o.buyer_org_id, kind="order")
+    notify(db, f"Commande {o.number} livrée", f"/s/orders/{o.id}", org_id=o.seller_org_id, kind="order")
     db.commit()
     return mission_out(p)
 
@@ -146,6 +152,7 @@ def fail(pid: str, body: FailIn, ctx: Auth):
     move_parcel(db, p, "DELIVERY_FAILED", ctx.user.id, {"reason": body.reason, "attempt": p.failed_attempts})
     if after_failure(p.failed_attempts) == "RETURN_IN_TRANSIT":
         move_parcel(db, p, "RETURN_IN_TRANSIT", ctx.user.id, {"auto": True})
+        notify(db, f"Colis {p.tracking_code} : 3 échecs, retour vers votre dépôt", f"/s/orders/{p.order_id}", org_id=p.order.seller_org_id, kind="return")
     p.code_hash = None
     db.commit()
     return mission_out(p)

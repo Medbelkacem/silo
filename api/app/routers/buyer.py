@@ -4,6 +4,7 @@ from sqlalchemy import select
 from ..deps import Auth, err
 from ..events import record
 from ..models import Order, OrderItem, Product
+from ..notify import notify
 from ..schemas import OrderIn, order_out
 from ..security import order_number
 from ..services import move_order, move_parcel, release
@@ -39,6 +40,7 @@ def place(body: OrderIn, ctx: Auth):
     db.add(o)
     db.flush()
     record(db, "order", o.id, "PLACED", ctx.user.id, {"goods": goods, "fee": q["feeDa"]})
+    notify(db, f"Nouvelle commande {o.number} : {p.name} × {body.qty}", f"/s/orders/{o.id}", org_id=p.seller_org_id, kind="order")
     db.commit()
     db.refresh(o)
     return order_out(o, viewer="buyer")

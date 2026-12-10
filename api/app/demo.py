@@ -5,22 +5,30 @@ emails). `--reset` removes it. Password for every demo account: see DEMO_PASSWOR
 """
 
 import sys
+from datetime import date, timedelta
 
 from sqlalchemy import delete, select, text
 
 from .db import SessionLocal
 from .events import record
 from .models import (
+    Booking,
     Membership,
     Order,
     Organization,
     Parcel,
     PriceTier,
     Product,
+    Request,
+    RequestMatch,
+    SavedSearch,
+    SettlementLine,
     Space,
     StockLevel,
     StockLocation,
+    StockTransfer,
     Tariff,
+    TransferItem,
     User,
 )
 from .security import hash_password
@@ -107,6 +115,41 @@ def tariffs_for(company: str, origins: list[int]) -> list[tuple[int, int, int, i
     return out
 
 
+def _storage_and_requests(db, orgs, locs) -> None:
+    """Grossiste rents part of the El Eulma warehouse; 40 bidons of oil are already stored there (ships to Sétif from the space)."""
+    space = db.scalar(select(Space).where(Space.host_org_id == orgs["hote"].id, Space.commune == "El Eulma"))
+    space.address = "Zone d'activité, route de Sétif, hangar 2, El Eulma"
+    start = date.today().replace(day=1)
+    loc = StockLocation(org_id=orgs["grossiste"].id, kind="HOST_SPACE", name=f"{space.title} ({orgs['hote'].name})", wilaya=19,
+                        commune="El Eulma", address=space.address, space_id=space.id)
+    db.add(loc)
+    db.flush()
+    b = Booking(space_id=space.id, merchant_org_id=orgs["grossiste"].id, surface_m2=120, start_date=start, months=3, price_da=54000,
+                status="ACTIVE", location_id=loc.id, message="Stock avancé pour l'Est (démo)",
+                agreement=f"Accord de stockage (démo) : {space.title}, 120 m², 3 mois, 54000 DA par mois.")
+    db.add(b)
+    db.flush()
+    oil = db.scalar(select(Product).where(Product.seller_org_id == orgs["grossiste"].id, Product.sku == "HUI-5L"))
+    t = StockTransfer(merchant_org_id=orgs["grossiste"].id, booking_id=b.id, from_location_id=locs["grossiste"].id, to_location_id=loc.id,
+                      status="RECEIVED", reference="TRF-DEMO01",
+                      items=[TransferItem(product_id=oil.id, product_name=oil.name, qty_sent=40, qty_received=40)])
+    db.add(t)
+    db.add(StockLevel(product_id=oil.id, location_id=loc.id, stock_qty=40, low_stock_at=10))
+    for i in range(3):
+        m = start.month - 1 + i
+        db.add(SettlementLine(booking_id=b.id, party_org_id=orgs["hote"].id, payer_org_id=orgs["grossiste"].id, kind="HOST_FEE",
+                              amount_da=54000, due_date=date(start.year + m // 12, m % 12 + 1, 1), note=f"Loyer mois {i + 1}/3 (démo)"))
+    r = Request(kind="PRODUCT", buyer_org_id=orgs["boutique"].id, title="Sucre cristallisé 50 kg", category_id="alimentation", qty=30,
+                target_price_da=4800, wilaya=19, needed_by=date.today() + timedelta(days=14),
+                description="Pour la rentrée, livraison à Sétif. Démo.")
+    db.add(r)
+    db.flush()
+    for k in ("grossiste", "import"):
+        db.add(RequestMatch(request_id=r.id, org_id=orgs[k].id))
+    boutique_user = db.scalar(select(User).where(User.email == f"boutique{DOMAIN}"))
+    db.add(SavedSearch(user_id=boutique_user.id, kind="products", query="café", filters={}, alert=True))
+
+
 def reset(db) -> None:
     demo_users = db.scalars(select(User).where(User.email.like(f"%{DOMAIN}"))).all()
     org_ids = {m.org_id for u in demo_users for m in db.scalars(select(Membership).where(Membership.user_id == u.id))}
@@ -114,16 +157,35 @@ def reset(db) -> None:
         return
     order_ids = db.scalars(select(Order.id).where(
         Order.seller_org_id.in_(org_ids) | Order.buyer_org_id.in_(org_ids) | Order.company_org_id.in_(org_ids))).all()
+    from .models import Dispute, Notification, Offer, Rating
+    db.execute(delete(SettlementLine).where(SettlementLine.party_org_id.in_(org_ids) | SettlementLine.payer_org_id.in_(org_ids)))
+    db.execute(delete(Dispute).where(Dispute.opened_by_org_id.in_(org_ids)))
+    db.execute(delete(Rating).where(Rating.from_org_id.in_(org_ids) | Rating.to_org_id.in_(org_ids)))
+    db.execute(delete(Notification).where(Notification.org_id.in_(org_ids)))
+    db.execute(delete(Offer).where(Offer.seller_org_id.in_(org_ids)))
+    req_ids = db.scalars(select(Request.id).where(Request.buyer_org_id.in_(org_ids))).all()
+    db.execute(delete(Offer).where(Offer.request_id.in_(req_ids)))
+    db.execute(delete(RequestMatch).where(RequestMatch.request_id.in_(req_ids) | RequestMatch.org_id.in_(org_ids)))
+    db.execute(delete(Request).where(Request.id.in_(req_ids)))
+    tr_ids = db.scalars(select(StockTransfer.id).where(StockTransfer.merchant_org_id.in_(org_ids))).all()
+    db.execute(delete(TransferItem).where(TransferItem.transfer_id.in_(tr_ids)))
+    db.execute(delete(StockTransfer).where(StockTransfer.id.in_(tr_ids)))
     db.execute(delete(Parcel).where(Parcel.order_id.in_(order_ids)))
     db.execute(delete(Order).where(Order.id.in_(order_ids)))
     db.execute(delete(Tariff).where(Tariff.company_org_id.in_(org_ids)))
-    db.execute(delete(Space).where(Space.host_org_id.in_(org_ids)))
+    db.execute(delete(Booking).where(Booking.merchant_org_id.in_(org_ids)))
+    db.execute(delete(StockLevel).where(StockLevel.location_id.in_(select(StockLocation.id).where(StockLocation.org_id.in_(org_ids)))))
     db.execute(delete(Product).where(Product.seller_org_id.in_(org_ids)))
     db.execute(delete(StockLocation).where(StockLocation.org_id.in_(org_ids)))
+    db.execute(delete(Booking).where(Booking.space_id.in_(select(Space.id).where(Space.host_org_id.in_(org_ids)))))
+    db.execute(delete(Space).where(Space.host_org_id.in_(org_ids)))
     for u in demo_users:
         u.active_org_id = None
     db.flush()
     db.execute(delete(Membership).where(Membership.org_id.in_(org_ids)))
+    from .models import SavedSearch as _SS
+    db.execute(delete(Notification).where(Notification.user_id.in_([u.id for u in demo_users])))
+    db.execute(delete(_SS).where(_SS.user_id.in_([u.id for u in demo_users])))
     db.execute(delete(User).where(User.email.like(f"%{DOMAIN}")))
     db.execute(delete(Organization).where(Organization.id.in_(org_ids)))
     db.commit()
@@ -159,9 +221,11 @@ def seed(db) -> None:
         db.add(Space(host_org_id=orgs["hote"].id, title=title, description=desc, wilaya=wil, commune=commune, type=typ,
                      surface_m2=m2, pallet_positions=pal, price_per_month_da=price, services=services,
                      min_term_months=term, status="PUBLISHED", is_demo=True))
-    for comp, origins in (("express", [5, 31]), ("rapide", [5])):
+    for comp, origins in (("express", [5, 19, 31]), ("rapide", [5])):
         for f, to, fee, days in tariffs_for(comp, origins):
             db.add(Tariff(company_org_id=orgs[comp].id, from_wilaya=f, to_wilaya=to, fee_da=fee, delay_days=days))
+    db.flush()
+    _storage_and_requests(db, orgs, locs)
     record(db, "demo", "seed", "DEMO_SEEDED", None)
     db.commit()
     print(f"Demo data created. Accounts: <role>{DOMAIN}, password: {DEMO_PASSWORD}")

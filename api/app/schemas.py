@@ -125,14 +125,14 @@ def band(available: int, low: int) -> str:
     return "OUT" if available <= 0 else "LIMITED" if available < low else "AVAILABLE"
 
 
-def product_public(p: Product, levels: list[StockLevel], delivery_days: int | None = None) -> dict:
+def product_public(p: Product, levels: list[StockLevel], delivery_days: int | None = None, rating: dict | None = None) -> dict:
     available = sum(max(0, l.stock_qty - l.reserved_qty) for l in levels)
     low = min((l.low_stock_at for l in levels), default=20)
     wilayas = sorted({l.location.wilaya for l in levels if l.stock_qty - l.reserved_qty > 0}) or sorted({l.location.wilaya for l in levels})
     return {
         "id": p.id, "name": p.name, "description": p.description, "brand": p.brand, "sku": p.sku, "photo": p.photo_url,
         "categoryId": p.category_id, "unit": p.unit, "weightG": p.weight_g, "contents": p.contents,
-        "seller": {"id": p.seller.id, "name": p.seller.name, "verified": p.seller.verification == "VERIFIED"},
+        "seller": {"id": p.seller.id, "name": p.seller.name, "verified": p.seller.verification == "VERIFIED", "rating": rating},
         "tiers": [{"minQty": t.min_qty, "unitPriceDa": t.unit_price_da} for t in p.tiers],
         "minOrderQty": p.min_order_qty, "band": band(available, low),
         "exactStock": available if p.show_exact_stock else None,

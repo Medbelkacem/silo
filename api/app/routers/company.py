@@ -71,6 +71,10 @@ def cash_received(pid: str, ctx: Auth):
         raise err(409, "bad_state", "Rien à recevoir pour ce colis")
     p.cash_received_at = datetime.now(UTC)
     record(ctx.db, "parcel", p.id, "CASH_RECEIVED", ctx.user.id, {"amount": p.collected_da})
+    from ..models import SettlementLine
+    for line in ctx.db.scalars(select(SettlementLine).where(SettlementLine.order_id == p.order_id, SettlementLine.kind == "COMPANY",
+                                                            SettlementLine.status == "DUE")):
+        line.status, line.paid_at = "PAID", p.cash_received_at
     ctx.db.commit()
     return order_out(p.order, viewer="company")
 

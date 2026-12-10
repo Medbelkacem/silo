@@ -1,13 +1,14 @@
 """Data model for the Silo mini MVP. Amounts are integer dinars."""
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 
 from sqlalchemy import (
     JSON,
     BigInteger,
     Boolean,
     CheckConstraint,
+    Date,
     DateTime,
     ForeignKey,
     Integer,
@@ -110,6 +111,7 @@ class StockLocation(TimeMixin, Base):
     wilaya: Mapped[int] = mapped_column(Integer)
     commune: Mapped[str] = mapped_column(String(80))
     address: Mapped[str] = mapped_column(String(240))  # hidden until an order is confirmed
+    space_id: Mapped[str | None] = mapped_column(ForeignKey("spaces.id"))
 
 
 class StockLevel(Base):
@@ -132,6 +134,7 @@ class Space(TimeMixin, Base):
     photo_url: Mapped[str | None] = mapped_column(String(500))
     wilaya: Mapped[int] = mapped_column(Integer)
     commune: Mapped[str] = mapped_column(String(80))
+    address: Mapped[str] = mapped_column(String(240), default="", server_default="")  # hidden until a booking is accepted
     type: Mapped[str] = mapped_column(String(12))
     surface_m2: Mapped[int | None] = mapped_column(Integer)
     pallet_positions: Mapped[int | None] = mapped_column(Integer)
@@ -225,3 +228,156 @@ class Event(Base):
     action: Mapped[str] = mapped_column(String(40))
     actor_user_id: Mapped[str | None] = mapped_column(String(32))
     data: Mapped[dict | None] = mapped_column(JSON)
+
+
+# ---------------------------------------------------------------- full MVP additions
+
+class Request(TimeMixin, Base):
+    """A buyer's "wanted" post (product or space), matched to sellers/hosts who reply with offers."""
+
+    __tablename__ = "requests"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=uid)
+    kind: Mapped[str] = mapped_column(String(8))  # PRODUCT | SPACE
+    buyer_org_id: Mapped[str] = mapped_column(ForeignKey("organizations.id"), index=True)
+    title: Mapped[str] = mapped_column(String(160))
+    description: Mapped[str] = mapped_column(Text, default="")
+    category_id: Mapped[str | None] = mapped_column(ForeignKey("categories.id"))
+    qty: Mapped[int | None] = mapped_column(Integer)
+    target_price_da: Mapped[int | None] = mapped_column(BigInteger)
+    wilaya: Mapped[int] = mapped_column(Integer)
+    needed_by: Mapped[date | None] = mapped_column(Date)
+    surface_m2: Mapped[int | None] = mapped_column(Integer)
+    space_type: Mapped[str | None] = mapped_column(String(12))
+    budget_da: Mapped[int | None] = mapped_column(BigInteger)
+    status: Mapped[str] = mapped_column(String(10), default="OPEN")
+    buyer: Mapped[Organization] = relationship(lazy="joined")
+
+
+class RequestMatch(Base):
+    __tablename__ = "request_matches"
+    request_id: Mapped[str] = mapped_column(ForeignKey("requests.id", ondelete="CASCADE"), primary_key=True)
+    org_id: Mapped[str] = mapped_column(ForeignKey("organizations.id"), primary_key=True)
+    muted: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class Offer(TimeMixin, Base):
+    __tablename__ = "offers"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=uid)
+    request_id: Mapped[str] = mapped_column(ForeignKey("requests.id", ondelete="CASCADE"), index=True)
+    seller_org_id: Mapped[str] = mapped_column(ForeignKey("organizations.id"), index=True)
+    product_id: Mapped[str | None] = mapped_column(ForeignKey("products.id"))
+    space_id: Mapped[str | None] = mapped_column(ForeignKey("spaces.id"))
+    qty: Mapped[int | None] = mapped_column(Integer)
+    unit_price_da: Mapped[int] = mapped_column(BigInteger)
+    message: Mapped[str] = mapped_column(String(500), default="")
+    status: Mapped[str] = mapped_column(String(10), default="SENT")
+    seller: Mapped[Organization] = relationship(lazy="joined")
+    product: Mapped["Product | None"] = relationship(lazy="joined")
+    space: Mapped["Space | None"] = relationship(lazy="joined")
+
+
+class Booking(TimeMixin, Base):
+    __tablename__ = "bookings"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=uid)
+    space_id: Mapped[str] = mapped_column(ForeignKey("spaces.id"), index=True)
+    merchant_org_id: Mapped[str] = mapped_column(ForeignKey("organizations.id"), index=True)
+    surface_m2: Mapped[int | None] = mapped_column(Integer)
+    pallets: Mapped[int | None] = mapped_column(Integer)
+    start_date: Mapped[date] = mapped_column(Date)
+    months: Mapped[int] = mapped_column(Integer)
+    price_da: Mapped[int] = mapped_column(BigInteger)  # per month
+    status: Mapped[str] = mapped_column(String(10), default="REQUESTED")
+    message: Mapped[str] = mapped_column(String(500), default="")
+    agreement: Mapped[str | None] = mapped_column(Text)  # storage agreement terms (record only)
+    location_id: Mapped[str | None] = mapped_column(ForeignKey("stock_locations.id"))
+    space: Mapped[Space] = relationship(lazy="joined")
+    merchant: Mapped[Organization] = relationship(lazy="joined")
+
+
+class StockTransfer(TimeMixin, Base):
+    __tablename__ = "stock_transfers"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=uid)
+    merchant_org_id: Mapped[str] = mapped_column(ForeignKey("organizations.id"), index=True)
+    booking_id: Mapped[str] = mapped_column(ForeignKey("bookings.id"), index=True)
+    from_location_id: Mapped[str] = mapped_column(ForeignKey("stock_locations.id"))
+    to_location_id: Mapped[str] = mapped_column(ForeignKey("stock_locations.id"))
+    status: Mapped[str] = mapped_column(String(12), default="CREATED")
+    reference: Mapped[str] = mapped_column(String(20), unique=True)
+    items: Mapped[list["TransferItem"]] = relationship(cascade="all, delete-orphan", lazy="selectin")
+    booking: Mapped[Booking] = relationship(lazy="joined")
+    from_location: Mapped[StockLocation] = relationship(foreign_keys=[from_location_id], lazy="joined")
+    to_location: Mapped[StockLocation] = relationship(foreign_keys=[to_location_id], lazy="joined")
+
+
+class TransferItem(Base):
+    __tablename__ = "transfer_items"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    transfer_id: Mapped[str] = mapped_column(ForeignKey("stock_transfers.id", ondelete="CASCADE"), index=True)
+    product_id: Mapped[str] = mapped_column(ForeignKey("products.id"))
+    product_name: Mapped[str] = mapped_column(String(160))
+    qty_sent: Mapped[int] = mapped_column(Integer)
+    qty_received: Mapped[int | None] = mapped_column(Integer)
+
+
+class SettlementLine(TimeMixin, Base):
+    """Who is owed what (record only, Silo moves no money)."""
+
+    __tablename__ = "settlement_lines"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=uid)
+    order_id: Mapped[str | None] = mapped_column(ForeignKey("orders.id"), index=True)
+    booking_id: Mapped[str | None] = mapped_column(ForeignKey("bookings.id"), index=True)
+    party_org_id: Mapped[str] = mapped_column(ForeignKey("organizations.id"), index=True)  # who receives
+    payer_org_id: Mapped[str] = mapped_column(ForeignKey("organizations.id"), index=True)  # who pays
+    kind: Mapped[str] = mapped_column(String(14))  # SELLER | COMPANY | BUYER_MARGIN | HOST_FEE
+    amount_da: Mapped[int] = mapped_column(BigInteger)
+    due_date: Mapped[date | None] = mapped_column(Date)
+    status: Mapped[str] = mapped_column(String(8), default="DUE")  # DUE | PAID | FROZEN
+    note: Mapped[str] = mapped_column(String(200), default="")
+    paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    party: Mapped[Organization] = relationship(foreign_keys=[party_org_id], lazy="joined")
+    payer: Mapped[Organization] = relationship(foreign_keys=[payer_org_id], lazy="joined")
+
+
+class Dispute(TimeMixin, Base):
+    __tablename__ = "disputes"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=uid)
+    order_id: Mapped[str | None] = mapped_column(ForeignKey("orders.id"), index=True)
+    booking_id: Mapped[str | None] = mapped_column(ForeignKey("bookings.id"), index=True)
+    opened_by_org_id: Mapped[str] = mapped_column(ForeignKey("organizations.id"))
+    reason: Mapped[str] = mapped_column(String(500))
+    status: Mapped[str] = mapped_column(String(10), default="OPEN")
+    resolution: Mapped[str | None] = mapped_column(String(500))
+    opened_by: Mapped[Organization] = relationship(lazy="joined")
+
+
+class Rating(TimeMixin, Base):
+    __tablename__ = "ratings"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    order_id: Mapped[str | None] = mapped_column(ForeignKey("orders.id"))
+    booking_id: Mapped[str | None] = mapped_column(ForeignKey("bookings.id"))
+    from_org_id: Mapped[str] = mapped_column(ForeignKey("organizations.id"))
+    to_org_id: Mapped[str] = mapped_column(ForeignKey("organizations.id"), index=True)
+    stars: Mapped[int] = mapped_column(Integer)
+    comment: Mapped[str] = mapped_column(String(500), default="")
+    __table_args__ = (UniqueConstraint("order_id", "booking_id", "from_org_id", "to_org_id"), CheckConstraint("stars between 1 and 5"))
+
+
+class Notification(TimeMixin, Base):
+    __tablename__ = "notifications"
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    org_id: Mapped[str | None] = mapped_column(ForeignKey("organizations.id"), index=True)
+    user_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(30))
+    title: Mapped[str] = mapped_column(String(200))
+    link: Mapped[str] = mapped_column(String(200), default="")
+    read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class SavedSearch(TimeMixin, Base):
+    __tablename__ = "saved_searches"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=uid)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(8))  # products | spaces
+    query: Mapped[str] = mapped_column(String(100), default="")
+    filters: Mapped[dict] = mapped_column(JSON, default=dict)
+    alert: Mapped[bool] = mapped_column(Boolean, default=True)

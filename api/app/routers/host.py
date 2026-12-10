@@ -8,6 +8,7 @@ from ..deps import Auth, err
 from ..events import record
 from ..models import Space
 from ..schemas import In, space_public
+from .records import alert_new_listing
 
 router = APIRouter(prefix="/host", tags=["host"])
 
@@ -20,6 +21,7 @@ class SpaceIn(In):
     photo_url: str | None = Field(default=None, max_length=500, pattern=r"^https://")
     wilaya: int = Field(ge=1, le=58)
     commune: str = Field(min_length=2, max_length=80)
+    address: str = Field(default="", max_length=240)
     type: Literal["AMBIENT", "CHILLED", "FROZEN", "SECURE", "OUTDOOR"]
     surface_m2: int | None = Field(default=None, gt=0)
     pallet_positions: int | None = Field(default=None, gt=0)
@@ -52,6 +54,8 @@ def create(body: SpaceIn, ctx: Auth):
     ctx.db.add(s)
     ctx.db.flush()
     record(ctx.db, "space", s.id, "CREATED", ctx.user.id, {"status": s.status})
+    if s.status == "PUBLISHED":
+        alert_new_listing(ctx.db, space=s)
     ctx.db.commit()
     return out(s)
 
@@ -69,6 +73,8 @@ def status(sid: str, body: StatusIn, ctx: Auth):
     if body.status == "PUBLISHED" and org.verification != "VERIFIED":
         raise err(403, "unverified", "Votre organisation doit être vérifiée pour publier")
     record(ctx.db, "space", s.id, body.status, ctx.user.id)
+    if body.status == "PUBLISHED" and s.status != "PUBLISHED":
+        alert_new_listing(ctx.db, space=s)
     s.status = body.status
     ctx.db.commit()
     return out(s)

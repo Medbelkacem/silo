@@ -63,3 +63,13 @@ def pick_up(db: Session, o: Order) -> None:
 def restore(db: Session, o: Order) -> None:
     for lv, qty in locked_levels(db, o):
         lv.stock_qty += qty
+
+
+def move(db: Session, machine: str, obj, dst: str, actor: str | None, data: dict | None = None, entity: str | None = None) -> None:
+    """Generic guarded transition for any entity with a `status` column."""
+    try:
+        check(machine, obj.status, dst)
+    except TransitionError as e:
+        raise err(409, "bad_transition", str(e))
+    record(db, entity or machine, obj.id, dst, actor, {"from": obj.status, **(data or {})})
+    obj.status = dst

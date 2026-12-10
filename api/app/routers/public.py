@@ -87,7 +87,8 @@ def product(pid: str, db: Db, ctx: MaybeAuth, to: int | None = None):
     ls = _levels(db, [pid])[pid]
     dest = _dest(ctx, to)
     delays = _delays(db, {lv.location.wilaya for lv in ls}, dest)
-    return product_public(p, ls, min(delays.values()) if delays else None)
+    from .records import org_rating
+    return product_public(p, ls, min(delays.values()) if delays else None, org_rating(db, p.seller_org_id))
 
 
 def choose_location(levels: list[StockLevel], qty: int, dest: int, fees: dict[int, int]) -> StockLevel | None:
@@ -134,7 +135,8 @@ def space(sid: str, db: Db):
     s = db.get(Space, sid)
     if not s or s.status != "PUBLISHED" or s.host.verification != "VERIFIED":
         raise err(404, "not_found", "Espace introuvable")
-    return space_public(s)
+    from .records import org_rating
+    return {**space_public(s), "hostRating": org_rating(db, s.host_org_id)}
 
 
 @router.get("/track/{token}")

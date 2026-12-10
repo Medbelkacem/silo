@@ -4,9 +4,11 @@ from sqlalchemy import select
 from ..deps import Auth, err
 from ..events import record
 from ..models import Category, Order, Parcel, PriceTier, Product, StockLevel, StockLocation
+from ..notify import notify
 from ..schemas import In, ProductIn, StockIn, order_out
 from ..security import tracking_code, tracking_token
 from ..services import move_order, move_parcel, reserve, restore
+from .records import alert_new_listing
 
 router = APIRouter(prefix="/seller", tags=["seller"])
 
@@ -87,6 +89,8 @@ def create_product(body: ProductIn, ctx: Auth):
     db.flush()
     db.add(StockLevel(product_id=p.id, location_id=loc.id, stock_qty=body.stock_qty))
     record(db, "product", p.id, "CREATED", ctx.user.id, {"status": p.status})
+    if p.status == "PUBLISHED":
+        alert_new_listing(db, product=p)
     db.commit()
     return product_out(db, p)
 
@@ -103,6 +107,8 @@ def set_status(pid: str, body: StatusIn, ctx: Auth):
     if body.status == "PUBLISHED" and ctx.org.verification != "VERIFIED":
         raise err(403, "unverified", "Votre organisation doit être vérifiée pour publier")
     record(ctx.db, "product", p.id, body.status, ctx.user.id)
+    if body.status == "PUBLISHED" and p.status != "PUBLISHED":
+        alert_new_listing(ctx.db, product=p)
     p.status = body.status
     ctx.db.commit()
     return product_out(ctx.db, p)
@@ -162,6 +168,7 @@ def confirm(oid: str, ctx: Auth):
     db.add(parcel)
     db.flush()
     record(db, "parcel", parcel.id, "CREATED", ctx.user.id, {"order": o.id})
+    notify(db, f"Commande {o.number} confirmée par le vendeur", f"/b/orders/{o.id}", org_id=o.buyer_org_id, kind="order")
     db.commit()
     db.refresh(o)
     return order_out(o, viewer="seller")
@@ -176,6 +183,7 @@ def reject(oid: str, body: RejectIn, ctx: Auth):
     o = _own_order(ctx, oid)
     move_order(ctx.db, o, "REJECTED", ctx.user.id, {"reason": body.reason[:200]})
     o.reject_reason = body.reason[:200] or None
+    notify(ctx.db, f"Commande {o.number} refusée par le vendeur", f"/b/orders/{o.id}", org_id=o.buyer_org_id, kind="order")
     ctx.db.commit()
     return order_out(o, viewer="seller")
 

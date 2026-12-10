@@ -19,7 +19,31 @@ PARCEL = {
     "DELIVERED": set(), "RETURNED": set(), "CANCELLED": set(),
 }
 
-MACHINES = {"order": ORDER, "parcel": PARCEL}
+REQUEST = {
+    "OPEN": {"MATCHED", "EXPIRED", "CLOSED"},
+    "MATCHED": {"CLOSED", "EXPIRED"},
+    "EXPIRED": set(), "CLOSED": set(),
+}
+
+OFFER = {
+    "SENT": {"ACCEPTED", "DECLINED", "WITHDRAWN", "EXPIRED"},
+    "ACCEPTED": set(), "DECLINED": set(), "WITHDRAWN": set(), "EXPIRED": set(),
+}
+
+BOOKING = {
+    "REQUESTED": {"ACCEPTED", "DECLINED", "CANCELLED"},
+    "ACCEPTED": {"ACTIVE", "CANCELLED"},
+    "ACTIVE": {"ENDED", "CANCELLED"},
+    "DECLINED": set(), "CANCELLED": set(), "ENDED": set(),
+}
+
+STOCK_TRANSFER = {
+    "CREATED": {"IN_TRANSIT", "CANCELLED"},
+    "IN_TRANSIT": {"RECEIVED", "CANCELLED"},
+    "RECEIVED": set(), "CANCELLED": set(),
+}
+
+MACHINES = {"order": ORDER, "parcel": PARCEL, "request": REQUEST, "offer": OFFER, "booking": BOOKING, "stockTransfer": STOCK_TRANSFER}
 
 
 class TransitionError(Exception):

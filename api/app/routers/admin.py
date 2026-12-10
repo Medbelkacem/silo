@@ -3,8 +3,9 @@ from sqlalchemy import select
 
 from ..deps import Auth, err
 from ..events import record
-from ..models import Event, Organization, User
-from ..schemas import org_out
+from ..models import Category, Event, Organization, Product, Space, User
+from ..notify import notify
+from ..schemas import In, org_out
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 orgs = APIRouter(prefix="/orgs", tags=["orgs"])
@@ -41,6 +42,7 @@ def decide(oid: str, decision: str, ctx: Auth):
         raise err(404, "not_found", "Introuvable")
     o.verification = "VERIFIED" if decision == "verify" else "REJECTED"
     record(ctx.db, "organization", o.id, o.verification, ctx.user.id)
+    notify(ctx.db, "Organisation vérifiée : vous pouvez publier" if decision == "verify" else "Vérification refusée", "", org_id=o.id, kind="verification")
     ctx.db.commit()
     return org_out(o)
 
@@ -58,3 +60,57 @@ def audit(ctx: Auth):
     rows = ctx.db.scalars(select(Event).order_by(Event.id.desc()).limit(300)).all()
     return {"items": [{"id": str(e.id), "at": e.at.isoformat(), "entity": e.entity, "entityId": e.entity_id, "action": e.action,
                        "actor": e.actor_user_id, "data": e.data} for e in rows], "total": len(rows)}
+
+
+@router.get("/listings")
+def listings(ctx: Auth):
+    _admin(ctx)
+    ps = ctx.db.scalars(select(Product).order_by(Product.created_at.desc()).limit(200)).all()
+    ss = ctx.db.scalars(select(Space).order_by(Space.created_at.desc()).limit(200)).all()
+    items = [{"id": p.id, "kind": "product", "title": p.name, "org": p.seller.name, "status": p.status, "isDemo": p.is_demo} for p in ps]
+    items += [{"id": s.id, "kind": "space", "title": s.title, "org": s.host.name, "status": s.status, "isDemo": s.is_demo} for s in ss]
+    return {"items": items, "total": len(items)}
+
+
+@router.post("/listings/{kind}/{lid}/takedown")
+def takedown(kind: str, lid: str, ctx: Auth):
+    _admin(ctx)
+    obj = ctx.db.get(Product if kind == "product" else Space, lid)
+    if not obj:
+        raise err(404, "not_found", "Annonce introuvable")
+    obj.status = "ARCHIVED"
+    org_id = obj.seller_org_id if kind == "product" else obj.host_org_id
+    record(ctx.db, kind, obj.id, "TAKEN_DOWN", ctx.user.id)
+    notify(ctx.db, f"Annonce retirée par la modération : {getattr(obj, 'name', None) or obj.title}", "", org_id=org_id, kind="moderation")
+    ctx.db.commit()
+    return {"ok": True}
+
+
+class CategoryIn(In):
+    id: str
+    fr: str
+    ar: str
+
+
+@router.post("/categories")
+def upsert_category(body: CategoryIn, ctx: Auth):
+    _admin(ctx)
+    c = ctx.db.get(Category, body.id) or Category(id=body.id)
+    c.fr, c.ar = body.fr, body.ar
+    ctx.db.add(c)
+    record(ctx.db, "category", body.id, "UPSERTED", ctx.user.id)
+    ctx.db.commit()
+    return {"id": c.id, "fr": c.fr, "ar": c.ar}
+
+
+@router.delete("/categories/{cid}")
+def delete_category(cid: str, ctx: Auth):
+    _admin(ctx)
+    if ctx.db.scalar(select(Product.id).where(Product.category_id == cid).limit(1)):
+        raise err(409, "in_use", "Catégorie utilisée par des produits")
+    c = ctx.db.get(Category, cid)
+    if c:
+        ctx.db.delete(c)
+        record(ctx.db, "category", cid, "DELETED", ctx.user.id)
+        ctx.db.commit()
+    return {"ok": True}
