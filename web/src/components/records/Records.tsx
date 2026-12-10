@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Bell, Star, Trash2 } from "lucide-react";
 import clsx from "clsx";
 import { z } from "zod";
@@ -164,6 +164,34 @@ export function Settlements() {
 
 const Notes = z.object({ items: z.array(z.object({ id: z.string(), kind: z.string(), title: z.string(), link: z.string(), read: z.boolean(), createdAt: z.string() })), unread: z.number() });
 
+function DeviceAlerts() {
+  const t = useTranslations("records");
+  const [perm, setPerm] = useState<string>(() => (typeof Notification === "undefined" ? "unsupported" : Notification.permission));
+  if (perm === "unsupported") return null;
+  if (perm === "granted") return <p className="pb-2 text-sm font-bold text-success">{t("deviceOn")}</p>;
+  if (perm === "denied") return <p className="pb-2 text-sm text-muted">{t("deviceDenied")}</p>;
+  return <Button size="sm" variant="secondary" className="mb-3" onClick={() => Notification.requestPermission().then(setPerm)}><Bell size={16} aria-hidden /> {t("deviceOptIn")}</Button>;
+}
+
+/** Shows new in-app notifications as device notifications (opt-in), through the service worker when available. */
+function useDeviceAlerts(items: { id: string; title: string; link: string; read: boolean }[] | undefined) {
+  const seen = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    if (!items) return;
+    if (seen.current === null) { seen.current = new Set(items.map((n) => n.id)); return; }
+    const fresh = items.filter((n) => !n.read && !seen.current!.has(n.id));
+    fresh.forEach((n) => seen.current!.add(n.id));
+    if (!fresh.length || typeof Notification === "undefined" || Notification.permission !== "granted") return;
+    navigator.serviceWorker?.getRegistration().then((reg) => {
+      for (const n of fresh.slice(0, 3)) {
+        const opts = { body: "Silo", icon: "/icon-192.png", tag: n.id, data: { link: n.link } };
+        if (reg) reg.showNotification(n.title, opts);
+        else new Notification(n.title, opts);
+      }
+    });
+  }, [items]);
+}
+
 export function NotificationsBell({ className }: { className?: string }) {
   const t = useTranslations("records");
   const locale = useLocale();
@@ -171,6 +199,7 @@ export function NotificationsBell({ className }: { className?: string }) {
   const read = useAction();
   const [open, setOpen] = useState(false);
   const unread = q.data?.unread ?? 0;
+  useDeviceAlerts(q.data?.items);
   return (
     <>
       <button type="button" aria-label={`${t("notifications")}${unread ? ` (${unread})` : ""}`} onClick={() => { setOpen(true); if (unread) read.mutate({ path: "/notifications/read" }); }}
@@ -179,6 +208,7 @@ export function NotificationsBell({ className }: { className?: string }) {
         {unread ? <span className="num absolute end-1.5 top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-error px-1 text-[11px] font-bold text-white">{unread > 9 ? "9+" : unread}</span> : null}
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} title={t("notifications")}>
+        <DeviceAlerts />
         {!q.data?.items.length ? <p className="py-6 text-sm text-muted">{t("noNotifications")}</p> : (
           <ul className="flex flex-col">
             {q.data.items.map((n) => {

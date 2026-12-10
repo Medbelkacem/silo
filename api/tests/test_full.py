@@ -6,7 +6,7 @@ from datetime import date, timedelta
 from fastapi.testclient import TestClient
 
 from app.main import app
-from tests.test_flow import claim, place, setup_world, stock
+from tests.test_flow import claim, place, setup_world
 
 TOMORROW = (date.today() + timedelta(days=1)).isoformat()
 
@@ -31,7 +31,7 @@ def full_delivery(seller, company, courier, order):
 
 
 def test_request_offer_accept_creates_order(make):
-    seller, company, courier, _, buyer, product, tag = setup_world(make)
+    seller, company, _courier, _, buyer, product, tag = setup_world(make)
     r = buyer.post("/api/buyer/requests", json={"kind": "PRODUCT", "title": f"Huile tournesol {tag} en gros", "categoryId": "alimentation",
                                                 "qty": 20, "targetPriceDa": 850, "wilaya": 16})
     assert r.status_code == 200, r.text
@@ -52,7 +52,7 @@ def test_request_offer_accept_creates_order(make):
 
 
 def test_booking_capacity_transfer_and_ship_from_space(make):
-    seller, company, courier, _, buyer, product, tag = setup_world(make, stock_qty=50)
+    seller, company, _courier, _, buyer, product, tag = setup_world(make, stock_qty=50)
     host = make(["host"], wilaya=19)
     sp = host.post("/api/host/spaces", json={"title": f"Dépôt {tag}", "wilaya": 19, "commune": "El Eulma", "address": "Zone d'activité, lot 7",
                                              "type": "AMBIENT", "surfaceM2": 100, "pricePerMonthDa": 50000}).json()
@@ -134,3 +134,33 @@ def test_saved_search_alert(make):
     assert any(f"miel {tag}" in n["title"] for n in notes["items"]) and notes["unread"] >= 1
     buyer.post("/api/notifications/read")
     assert buyer.get("/api/notifications").json()["unread"] == 0
+
+
+def test_synonyms_and_distance(make):
+    from app.ref import km
+    from app.synonyms import expand
+
+    assert "huile" in expand("zit") and "زيت" in expand("huile")
+    _seller, _, _, _, buyer, product, tag = setup_world(make)
+    hits = buyer.get("/api/search/products", params={"q": f"zit {tag}"}).json()["items"]
+    assert any(h["id"] == product["id"] for h in hits)  # darija word finds "Huile tournesol"
+    h = next(h for h in hits if h["id"] == product["id"])
+    assert h["distanceKm"] == km(16, 5) and 300 < h["distanceKm"] < 500  # Alger buyer, stock in Batna
+
+
+def test_sms_outbox_never_contains_the_code(make):
+    from sqlalchemy import select
+
+    from app.db import SessionLocal
+    from app.models import SmsMessage
+    from app.security import delivery_code
+
+    seller, company, courier, _, buyer, product, _ = setup_world(make)
+    order = place(buyer, company, product, qty=2).json()
+    p = full_delivery(seller, company, courier, order)
+    courier.post(f"/api/courier/missions/{p['id']}/start")
+    with SessionLocal() as db:
+        msgs = db.scalars(select(SmsMessage).where(SmsMessage.parcel_id == p["id"]).order_by(SmsMessage.id)).all()
+    assert [m.kind for m in msgs] == ["TRACKING_LINK", "OUT_FOR_DELIVERY"]
+    assert all(m.to_phone == "0661234567" and "/track/" in m.body for m in msgs)
+    assert all(delivery_code(p["id"], 1) not in m.body.replace(p["trackingCode"], "") for m in msgs)

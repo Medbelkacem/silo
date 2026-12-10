@@ -121,7 +121,8 @@
       "listings": "Annonces",
       "disputes": "Litiges",
       "users": "Utilisateurs",
-      "audit": "Journal"
+      "audit": "Journal",
+      "sms": "SMS"
     }
   },
   "landing": {
@@ -959,7 +960,10 @@
     "savedBody": "Silo vous prévient dès qu'un nouveau produit ou espace correspond.",
     "emptySaved": "Aucune recherche enregistrée. Lancez une recherche puis « Enregistrer et m'alerter ».",
     "alertOn": "Alerte active",
-    "delete": "Supprimer"
+    "delete": "Supprimer",
+    "deviceOptIn": "Recevoir les alertes sur cet appareil",
+    "deviceOn": "Alertes activées sur cet appareil.",
+    "deviceDenied": "Alertes bloquées par le navigateur pour ce site."
   },
   "adminx": {
     "listings": "Modération des annonces",
@@ -976,6 +980,22 @@
     "catFr": "Nom (FR)",
     "catAr": "Nom (AR)",
     "save": "Enregistrer",
-    "delete": "Supprimer"
+    "delete": "Supprimer",
+    "sms": "SMS envoyés",
+    "smsBody": "Fournisseur « console » en développement : les SMS sont enregistrés ici au lieu d'être envoyés. Ils ne contiennent jamais le code de remise, seulement le lien de suivi.",
+    "noSms": "Aucun SMS envoyé."
+  },
+  "offline": {
+    "title": "Synchronisation",
+    "body": "Sans réseau, vos scans, départs, remises et échecs sont enregistrés sur le téléphone et envoyés dans l'ordre dès que le réseau revient.",
+    "ok": "Tout est synchronisé",
+    "pending": "{n, plural, one {# action à envoyer} other {# actions à envoyer}}",
+    "offline": "{n, plural, =0 {Hors ligne} one {Hors ligne · # en attente} other {Hors ligne · # en attente}}",
+    "errors": "{n, plural, one {# action refusée} other {# actions refusées}}",
+    "syncNow": "Synchroniser maintenant",
+    "waiting": "En attente de réseau",
+    "discard": "Retirer",
+    "queued": "Enregistré hors ligne : « {label} ». Envoi automatique au retour du réseau.",
+    "queuedUnknown": "Scan enregistré hors ligne. Ce colis n'était pas dans vos missions en cache : il apparaîtra après synchronisation."
   }
 }

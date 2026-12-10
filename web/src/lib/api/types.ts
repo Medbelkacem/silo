@@ -70,6 +70,7 @@ export const ProductHit = z.object({
   exactStock: z.number().int().nullable(),
   wilaya: z.number().int(),
   deliveryDays: z.number().int().nullable(),
+  distanceKm: z.number().nullable().optional(),
   isDemo: z.boolean().optional(),
 });
 export type ProductHit = z.infer<typeof ProductHit>;
@@ -147,6 +148,7 @@ export const Quote = z.object({
   companies: z.array(z.object({
     companyId: z.string(), companyName: z.string(), feeDa: z.number(), delayDays: z.number(), locationId: z.string(),
     pickup: z.object({ wilaya: z.number(), commune: z.string() }),
+    distanceKm: z.number().nullable().optional(),
   })),
 });
 export type Quote = z.infer<typeof Quote>;

@@ -14,6 +14,10 @@ import { SearchBar, type SearchTab } from "./SearchBar";
 import { ProductFiltersForm, SpaceFiltersForm, type FilterValues } from "./Filters";
 import { ProductRow, SpaceRow } from "./Results";
 import { SaveSearchButton } from "@/components/records/Records";
+import dynamic from "next/dynamic";
+import { Segmented } from "@/components/ui/Segmented";
+
+const SpacesMap = dynamic(() => import("./SpacesMap").then((m) => m.SpacesMap), { ssr: false });
 
 const PRODUCT_KEYS = ["wilaya", "category", "priceMin", "priceMax", "minOrderMax", "band", "verified", "sort"];
 const SPACE_KEYS = ["wilaya", "commune", "surfaceMin", "palletsMin", "type", "priceMax", "services", "minTermMax", "availableBy", "sort"];
@@ -24,6 +28,7 @@ export function SearchView({ basePath }: { basePath?: string }) {
   const router = useRouter();
   const pathname = usePathname();
   const [sheet, setSheet] = useState(false);
+  const [view, setView] = useState<"list" | "map">("list");
 
   const tab: SearchTab = sp.get("tab") === "spaces" ? "spaces" : "products";
   const q = sp.get("q") ?? "";
@@ -73,6 +78,7 @@ export function SearchView({ basePath }: { basePath?: string }) {
               {q || activeFilters ? <SaveSearchButton key={tab + q + JSON.stringify(values)} kind={tab} query={q} filters={Object.fromEntries(Object.entries(values).filter(([k]) => k !== "sort"))} /> : null}
             </div>
             <div className="flex items-center gap-2">
+              {tab === "spaces" ? <Segmented label={t("map")} value={view} onChange={setView} options={[{ value: "list", label: t("list") }, { value: "map", label: t("map") }]} /> : null}
               <Button size="sm" variant="secondary" className="desk:hidden" onClick={() => setSheet(true)}>
                 <SlidersHorizontal size={16} strokeWidth={2.2} aria-hidden /> {t("filters")}{activeFilters ? <span className="num">· {activeFilters}</span> : null}
               </Button>
@@ -99,6 +105,8 @@ export function SearchView({ basePath }: { basePath?: string }) {
                 </div>
               </div>
             )
+          ) : tab === "spaces" && view === "map" ? (
+            <SpacesMap items={query.data.items as SpaceHit[]} />
           ) : (
             <ul className="flex flex-col">
               {tab === "products"

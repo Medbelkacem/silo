@@ -67,6 +67,10 @@ Set `NEXT_PUBLIC_DEMO_ACCOUNTS=enabled` in `web/.env.local` to show one-click de
     ratings (after completion, average shown from 3), notifications, saved searches with alerts,
     admin moderation and categories.
 
+Also: French/Arabic/darija synonyms in search (`zit` finds "Huile"), distance sort and km, a map view
+for spaces, an SMS outbox (`/a/sms`, console provider), the courier offline queue (works without
+network, syncs later), and opt-in device notifications.
+
 Every change is an append-only event (`/a/audit`).
 
 ## Tests

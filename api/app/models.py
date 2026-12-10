@@ -381,3 +381,16 @@ class SavedSearch(TimeMixin, Base):
     query: Mapped[str] = mapped_column(String(100), default="")
     filters: Mapped[dict] = mapped_column(JSON, default=dict)
     alert: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class SmsMessage(TimeMixin, Base):
+    """Outbox of SMS sent through the configured provider (console in development)."""
+
+    __tablename__ = "sms_messages"
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    to_phone: Mapped[str] = mapped_column(String(10), index=True)
+    body: Mapped[str] = mapped_column(String(480))
+    kind: Mapped[str] = mapped_column(String(30))
+    provider: Mapped[str] = mapped_column(String(20))
+    status: Mapped[str] = mapped_column(String(10), default="SENT")
+    parcel_id: Mapped[str | None] = mapped_column(String(32), index=True)

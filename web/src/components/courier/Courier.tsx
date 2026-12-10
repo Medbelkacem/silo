@@ -7,6 +7,9 @@ import { Camera, ChevronRight, MapPin, Phone, ScanLine } from "lucide-react";
 import { z } from "zod";
 import { api, ApiError } from "@/lib/api/client";
 import { useAction, useTyped } from "@/lib/api/hooks";
+import { useQueryClient } from "@tanstack/react-query";
+import { courierAction, findCachedMission, useCourierQuery } from "@/lib/offline";
+import { SyncBadge } from "./SyncBadge";
 import { Offer, Order } from "@/lib/api/types";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Field, Input, Select } from "@/components/ui/Field";
@@ -25,30 +28,18 @@ const CourierCash = z.object({ items: z.array(z.object({ id: z.string(), trackin
 type Tab = "offers" | "take" | "deliver" | "returns";
 const Offers = z.object({ items: z.array(Offer), total: z.number() });
 
-function Online() {
-  const t = useTranslations("common");
-  const [on, setOn] = useState(true);
-  useEffect(() => {
-    const u = () => setOn(navigator.onLine);
-    u();
-    window.addEventListener("online", u);
-    window.addEventListener("offline", u);
-    return () => { window.removeEventListener("online", u); window.removeEventListener("offline", u); };
-  }, []);
-  return on ? null : <Notice>{t("offline")}</Notice>;
-}
-
 export function MissionsScreen() {
   const t = useTranslations("courier");
   const tn = useTranslations("nav");
   const locale = useLocale();
   const [tab, setTab] = useState<Tab>("offers");
-  const q = useTyped(tab === "offers" ? null : `/courier/missions?tab=${tab}`, Missions, { refetchInterval: 15_000 });
+  const tc = useTranslations("common");
+  const q = useCourierQuery(tab === "offers" ? null : `/courier/missions?tab=${tab}`, Missions);
   const empty = { offers: "", take: t("emptyTake"), deliver: t("emptyDeliver"), returns: t("emptyReturns") }[tab];
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title={tn("k.home")} actions={<ButtonLink href="/k/scan" variant="strong"><ScanLine size={18} aria-hidden /> {t("scanTitle")}</ButtonLink>} />
-      <Online />
+      <PageHeader title={tn("k.home")} actions={<div className="flex flex-wrap items-center gap-2"><SyncBadge /><ButtonLink href="/k/scan" variant="strong"><ScanLine size={18} aria-hidden /> {t("scanTitle")}</ButtonLink></div>} />
+      {q.data?._offline ? <Notice>{tc("offline")}</Notice> : null}
       <CourierStats />
       <Segmented label={tn("k.home")} value={tab} onChange={setTab} options={[
         { value: "offers", label: t("tabOffers") }, { value: "take", label: t("tabTake") }, { value: "deliver", label: t("tabDeliver") }, { value: "returns", label: t("tabReturns") },
@@ -130,9 +121,14 @@ export function MissionScreen({ id }: { id: string }) {
   const t = useTranslations("courierApp");
   const to = useTranslations("orders");
   const locale = useLocale();
-  const q = useTyped(`/courier/missions/${id}`, Order);
-  const act = useAction();
+  const tq = useTranslations("offline");
+  const tc = useTranslations("common");
+  const q = useCourierQuery(`/courier/missions/${id}`, Order);
+  const qc = useQueryClient();
   const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<unknown>(null);
+  const [queued, setQueued] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [collected, setCollected] = useState<string | null>(null);
   const [gap, setGap] = useState("");
@@ -145,12 +141,24 @@ export function MissionScreen({ id }: { id: string }) {
   const amount = collected ?? String(p.codAmountDa);
   const differs = Number(amount) !== p.codAmountDa;
   const addr = `${o.address ?? ""}, ${o.commune}, ${wilayaName(o.wilaya, "fr")}`;
-  const post = (path: string, body?: unknown) => act.mutate({ path, body });
+  const post = async (path: string, body: unknown, label: string) => {
+    setBusy(true); setErr(null); setQueued(null);
+    try {
+      const r = await courierAction(path, body ?? {}, label);
+      if (r.queued) setQueued(label);
+      await qc.invalidateQueries();
+    } catch (e) {
+      setErr(e);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader back={<BackLink href="/k" />} title={o.recipientName ?? ""} actions={<StatusChip kind="parcel" status={p.status} />} />
-      <Online />
+      <PageHeader back={<BackLink href="/k" />} title={o.recipientName ?? ""} actions={<div className="flex items-center gap-2"><SyncBadge /><StatusChip kind="parcel" status={p.status} /></div>} />
+      {q.data._offline ? <Notice>{tc("offline")}</Notice> : null}
+      {queued ? <Notice tone="transit">{tq("queued", { label: queued })}</Notice> : null}
       <div className="flex gap-2">
         {o.recipientPhone ? <a href={`tel:${o.recipientPhone}`} className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-sand text-sm font-bold"><Phone size={18} aria-hidden /> {t("call")}</a> : null}
         <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addr)}`} target="_blank" rel="noreferrer" className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-sand text-sm font-bold"><MapPin size={18} aria-hidden /> {t("map")}</a>
@@ -166,16 +174,16 @@ export function MissionScreen({ id }: { id: string }) {
         ...(p.failedAttempts ? [["", <span key="a" className="text-error">{t("attempt", { n: p.failedAttempts + 1 })}</span>] as [string, React.ReactNode]] : []),
       ]} />
       <Timeline status={p.status} />
-      <ErrorText error={act.error} />
+      <ErrorText error={err} />
 
       {p.status === "ASSIGNED" ? (
         <div className="flex flex-col gap-2">
           <ButtonLink href="/k/scan" variant="strong" size="lg" block><ScanLine size={20} aria-hidden /> {t("pickUp")}</ButtonLink>
-          <Button variant="secondary" disabled={act.isPending} onClick={() => act.mutate({ path: `/courier/missions/${p.id}/release` }, { onSuccess: () => router.push("/k") })}>{t("release")}</Button>
+          <Button variant="secondary" disabled={busy} onClick={() => api(`/courier/missions/${p.id}/release`, { method: "POST" }).then(() => router.push("/k")).catch(setErr)}>{t("release")}</Button>
         </div>
       ) : null}
       {p.status === "PICKED_UP" || p.status === "DELIVERY_FAILED" ? (
-        <Button size="lg" block disabled={act.isPending} onClick={() => post(`/courier/missions/${p.id}/start`)}>{p.status === "PICKED_UP" ? t("start") : t("retry")}</Button>
+        <Button size="lg" block disabled={busy} onClick={() => post(`/courier/missions/${p.id}/start`, {}, `${t("start")} · ${p.trackingCode}`)}>{p.status === "PICKED_UP" ? t("start") : t("retry")}</Button>
       ) : null}
       {p.status === "RETURN_IN_TRANSIT" ? <Notice>{t("returnNote")}</Notice> : null}
       {p.status === "DELIVERED" ? <Notice tone="delivered">{t("delivered")}</Notice> : null}
@@ -186,7 +194,7 @@ export function MissionScreen({ id }: { id: string }) {
           {mode === "deliver" ? (
             <form className="flex flex-col gap-4" onSubmit={(e) => {
               e.preventDefault();
-              post(`/courier/missions/${p.id}/deliver`, { code, collectedDa: Number(amount), gapReason: differs ? gap || null : null });
+              post(`/courier/missions/${p.id}/deliver`, { code, collectedDa: Number(amount), gapReason: differs ? gap || null : null }, `${t("deliver")} · ${p.trackingCode}`);
             }}>
               {p.codeLocked ? <Notice>{t("codeLocked")}</Notice> : null}
               <Field label={t("code")}>
@@ -200,15 +208,15 @@ export function MissionScreen({ id }: { id: string }) {
                   {(id) => <Select id={id} value={gap} onChange={(e) => setGap(e.target.value)}><option value="">—</option>{COLLECTION_GAP_REASONS.map((r) => <option key={r.id} value={r.id}>{label(COLLECTION_GAP_REASONS, r.id, locale)}</option>)}</Select>}
                 </Field>
               ) : null}
-              <Button type="submit" size="lg" block disabled={act.isPending || code.length !== 4 || (differs && !gap)}>{t("deliver")}</Button>
+              <Button type="submit" size="lg" block disabled={busy || code.length !== 4 || (differs && !gap)}>{t("deliver")}</Button>
             </form>
           ) : (
-            <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); post(`/courier/missions/${p.id}/fail`, { reason: failReason }); }}>
+            <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); post(`/courier/missions/${p.id}/fail`, { reason: failReason }, `${t("fail")} · ${p.trackingCode}`); }}>
               <Field label={t("failReason")}>
                 {(id) => <Select id={id} value={failReason} onChange={(e) => setFailReason(e.target.value)}>{FAILURE_REASONS.map((r) => <option key={r.id} value={r.id}>{label(FAILURE_REASONS, r.id, locale)}</option>)}</Select>}
               </Field>
               <p className="text-sm text-muted">{t("attempt", { n: p.failedAttempts + 1 })}</p>
-              <Button type="submit" variant="danger" size="lg" block disabled={act.isPending}>{t("fail")}</Button>
+              <Button type="submit" variant="danger" size="lg" block disabled={busy}>{t("fail")}</Button>
             </form>
           )}
         </section>
@@ -219,6 +227,7 @@ export function MissionScreen({ id }: { id: string }) {
 
 export function ScanScreen() {
   const t = useTranslations("courier");
+  const tq = useTranslations("offline");
   const tk = useTranslations("courierApp");
   const router = useRouter();
   const [code, setCode] = useState("");
@@ -232,9 +241,12 @@ export function ScanScreen() {
     setBusy(true);
     setErr(null);
     try {
-      const m = await api("/courier/scan", { method: "POST", body: { trackingCode: value.trim().toUpperCase() }, schema: Order });
+      const code = value.trim().toUpperCase();
+      const r = await courierAction<{ parcel: { id: string } }>("/courier/scan", { trackingCode: code }, `${tk("pickUp")} · ${code}`);
       await scannerRef.current?.stop().catch(() => undefined);
-      router.push(`/k/missions/${m.parcel!.id}`);
+      const pid = r.queued ? await findCachedMission(code) : r.data.parcel.id;
+      if (pid) router.push(`/k/missions/${pid}`);
+      else { setErr(new Error(tq("queuedUnknown"))); setBusy(false); }
     } catch (e) {
       setErr(e);
       setBusy(false);

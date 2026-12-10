@@ -75,6 +75,9 @@ test("request → offer → accept, then booking → transfer → scan-in at the
 
   // Seller books the host's space from the space page
   await seller.goto(`/search?tab=spaces&q=${encodeURIComponent(`Hangar ${id}`)}`);
+  await seller.getByRole("tab", { name: "Carte" }).click();
+  await expect(seller.getByRole("button", { name: new RegExp(`Hangar ${id}, 90 000 DA`) })).toBeVisible();
+  await seller.getByRole("tab", { name: "Liste" }).click();
   await seller.getByRole("link", { name: new RegExp(`Hangar ${id}`) }).click();
   await seller.getByLabel("Surface (m²)").fill("100");
   await seller.getByLabel("Durée (mois)").fill("2");

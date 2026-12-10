@@ -1,6 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import {
-  ArrowLeftRight, Banknote, Bookmark, Boxes, CalendarCheck, ClipboardList, Flag, FolderTree, Home, Inbox, Megaphone, Package, Scale,
+  ArrowLeftRight, Banknote, MessageSquare, Bookmark, Boxes, CalendarCheck, ClipboardList, Flag, FolderTree, Home, Inbox, Megaphone, Package, Scale,
   ScanLine, ScrollText, Send, ShieldCheck, Store, Tag, Truck, Users, Wallet, Warehouse,
 } from "lucide-react";
 import type { Session } from "@/lib/api/types";
@@ -62,6 +62,7 @@ export const NAV: Record<Area, NavItem[]> = {
     { id: "a.users", href: "/a/users", icon: Users, primary: true },
     { id: "a.categories", href: "/a/categories", icon: FolderTree },
     { id: "a.audit", href: "/a/audit", icon: ScrollText },
+    { id: "a.sms", href: "/a/sms", icon: MessageSquare },
   ],
 };
 

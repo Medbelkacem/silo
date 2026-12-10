@@ -37,6 +37,7 @@ export function ProductRow({ p }: { p: ProductHit }) {
           {p.isDemo ? <DemoChip /> : null}
           <Chip tone={bandTone[p.band]}>{p.exactStock != null ? <span className="num">{p.exactStock}</span> : label(AVAILABILITY_BANDS, p.band, locale)}</Chip>
           <span className="flex items-center gap-1 text-sm text-muted"><MapPin size={14} aria-hidden />{wilayaName(p.wilaya, locale)}</span>
+          {p.distanceKm != null ? <span className="num text-sm text-muted">{Math.round(p.distanceKm)} km</span> : null}
           {p.deliveryDays != null ? <span className="text-sm text-muted"><span className="num">J+{p.deliveryDays}</span></span> : null}
         </div>
       </div>

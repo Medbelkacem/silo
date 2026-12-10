@@ -3,7 +3,7 @@ from sqlalchemy import select
 
 from ..deps import Auth, err
 from ..events import record
-from ..models import Category, Event, Organization, Product, Space, User
+from ..models import Category, Event, Organization, Product, SmsMessage, Space, User
 from ..notify import notify
 from ..schemas import In, org_out
 
@@ -114,3 +114,11 @@ def delete_category(cid: str, ctx: Auth):
         record(ctx.db, "category", cid, "DELETED", ctx.user.id)
         ctx.db.commit()
     return {"ok": True}
+
+
+@router.get("/sms")
+def sms_outbox(ctx: Auth):
+    _admin(ctx)
+    rows = ctx.db.scalars(select(SmsMessage).order_by(SmsMessage.id.desc()).limit(200)).all()
+    return {"items": [{"id": str(m.id), "to": m.to_phone, "body": m.body, "kind": m.kind, "provider": m.provider, "status": m.status,
+                       "createdAt": m.created_at.isoformat()} for m in rows], "total": len(rows)}

@@ -1,5 +1,5 @@
 /* Silo service worker: offline shell. API calls always go to the network (never cached). */
-const VERSION = "silo-v1";
+const VERSION = "silo-v2";
 const SHELL = ["/offline.html", "/icon.svg", "/icon-192.png"];
 
 self.addEventListener("install", (e) => {
@@ -41,4 +41,14 @@ self.addEventListener("fetch", (e) => {
         .catch(() => caches.match(req).then((hit) => hit || caches.match("/offline.html"))),
     );
   }
+});
+
+// Device notifications: open the linked page when tapped.
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const link = (e.notification.data && e.notification.data.link) || "/";
+  e.waitUntil(self.clients.matchAll({ type: "window" }).then((cs) => {
+    const c = cs.find((x) => "focus" in x);
+    return c ? c.navigate(link).then((w) => w && w.focus()) : self.clients.openWindow(link);
+  }));
 });

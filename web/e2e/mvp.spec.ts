@@ -94,10 +94,16 @@ test("seller lists, buyer orders for a customer, independent courier delivers wi
   const code = (await customer.locator("span.num.h-16").allTextContents()).join("");
   expect(code).toMatch(/^\d{4}$/);
 
-  // Courier delivers with the code and collects 2 600 + 650
+  // Courier is offline at the door: the delivery is queued on the phone, then synced when the network returns
   await courier.getByLabel("Code à 4 chiffres du client").fill(code);
   await expect(courier.getByLabel("Montant encaissé (DA)")).toHaveValue("3250");
+  await courier.context().setOffline(true);
   await courier.getByRole("button", { name: "Confirmer la remise" }).last().click();
+  await expect(courier.getByText(/Enregistré hors ligne/)).toBeVisible();
+  await expect(courier.getByRole("button", { name: /Hors ligne · 1 en attente/ })).toBeVisible();
+  await courier.context().setOffline(false);
+  await expect(courier.getByRole("button", { name: "Tout est synchronisé" })).toBeVisible({ timeout: 30_000 });
+  await courier.reload();
   await expect(courier.getByText("Colis livré.")).toBeVisible();
 
   // Company marks the cash as received

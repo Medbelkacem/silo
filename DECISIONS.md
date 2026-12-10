@@ -31,8 +31,8 @@ These override parts of the original brief:
 
 9. **Scope:** the whole brief runs on the real backend (FastAPI + PostgreSQL): search, orders,
    delivery, requests/offers, space bookings, stock transfers, settlements, disputes, ratings,
-   notifications, saved searches, admin moderation. Not done: SMS provider, push notifications,
-   map view, PostGIS distance, Arabic/Latin synonym dictionary, courier offline action queue.
+   notifications, saved searches, admin moderation, synonyms, distances, map, SMS outbox, courier
+   offline queue, device notifications (see 25–30).
 10. **Demo data is allowed**, but only on explicit command (`uv run python -m app.demo`), always
     flagged (`is_demo`, a "Démo" chip in the UI, `(démo)` in names, `@demo.silo` emails) and
     removable with `--reset`. Migrations and tests never seed anything.
@@ -72,3 +72,27 @@ These override parts of the original brief:
     offered monthly price, which the host still confirms (capacity check).
 24. **Request matching** ranks verified providers by words of the title found in a product name, then
     category, then same wilaya; at most 20. Spaces: same type, same wilaya first.
+25. **Distances without PostGIS:** each wilaya has the coordinates of its capital (`api/app/ref.py`).
+    Distance = great-circle km between wilaya capitals. Used for the "Distance" sort, the km shown
+    in results and quotes, and to pick which stock location ships (closest, then cheapest). Map pins
+    sit near the wilaya capital with a small per-listing offset: exact addresses stay private.
+26. **Synonyms:** a small FR / AR / Latin-script darija dictionary (`api/app/synonyms.py`, e.g.
+    zit = huile = زيت, smid = semoule = سميد). A query is expanded to its variants before the
+    full-text + trigram search. Extend the groups as real queries come in.
+27. **SMS:** `SILO_SMS_PROVIDER=console` logs messages and stores them in an outbox the admin reads at
+    `/a/sms`. Two messages per parcel: the tracking link when the seller confirms, and "arrives today"
+    when the courier starts. They never contain the 4-digit code (rule 5), only the link to the
+    tracking page, which shows it while the parcel is out for delivery. A real provider implements
+    `SmsProvider.send()`.
+28. **Map:** MapLibre with OpenStreetMap raster tiles from tile.openstreetmap.org (fine for a demo;
+    production must use its own tile server or a provider, per the OSM tile usage policy). The
+    MapLibre worker is served from `web/public/maplibre-gl-worker.mjs` (copied from the installed
+    `maplibre-gl` package; recopy it when upgrading).
+29. **Courier offline queue (Dexie / IndexedDB):** scan at pickup, start, deliver and fail are queued
+    when there is no network and replayed in order when it returns (and every 15 s). A server refusal
+    (wrong code, already delivered…) stays visible in the sync panel and can be discarded. Claiming
+    a job is online only, so two couriers can never take the same one. Missions already viewed are
+    cached on the device and shown with an "offline" notice.
+30. **Device notifications:** opt-in from the notification panel; new in-app notifications are shown
+    through the service worker while Silo is open or in the background tab. True Web Push (VAPID
+    keys + push server, delivered when the app is closed) is not set up.

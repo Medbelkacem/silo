@@ -177,7 +177,7 @@ function OrderPanel({ p }: { p: ProductDetail }) {
                   className={clsx("flex w-full items-center justify-between gap-3 rounded-[12px] px-4 py-3 text-start", chosen?.companyId === c.companyId ? "bg-white shadow-[inset_0_0_0_2px_#14211C]" : "bg-sand")}>
                   <span className="flex flex-col">
                     <span className="text-sm font-bold">{c.companyName}</span>
-                    <span className="text-xs text-muted">{t("shipsFrom", { place: `${c.pickup.commune}, ${wilayaName(c.pickup.wilaya, locale)}` })} · {t("delay", { n: tc("days", { n: c.delayDays }) })}</span>
+                    <span className="text-xs text-muted">{t("shipsFrom", { place: `${c.pickup.commune}, ${wilayaName(c.pickup.wilaya, locale)}` })}{c.distanceKm != null ? <> · <span className="num">{Math.round(c.distanceKm)} km</span></> : null} · {t("delay", { n: tc("days", { n: c.delayDays }) })}</span>
                   </span>
                   <Money da={c.feeDa} className="text-sm" />
                 </button>

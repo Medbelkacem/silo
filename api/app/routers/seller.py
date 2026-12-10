@@ -8,6 +8,7 @@ from ..notify import notify
 from ..schemas import In, ProductIn, StockIn, order_out
 from ..security import tracking_code, tracking_token
 from ..services import move_order, move_parcel, reserve, restore
+from ..sms import send_sms, tracking_url
 from .records import alert_new_listing
 
 router = APIRouter(prefix="/seller", tags=["seller"])
@@ -169,6 +170,8 @@ def confirm(oid: str, ctx: Auth):
     db.flush()
     record(db, "parcel", parcel.id, "CREATED", ctx.user.id, {"order": o.id})
     notify(db, f"Commande {o.number} confirmée par le vendeur", f"/b/orders/{o.id}", org_id=o.buyer_org_id, kind="order")
+    send_sms(db, o.recipient_phone, f"Silo : votre colis {parcel.tracking_code} est en préparation. Suivi : {tracking_url(parcel.tracking_token)}",
+             "TRACKING_LINK", parcel.id)
     db.commit()
     db.refresh(o)
     return order_out(o, viewer="seller")

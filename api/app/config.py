@@ -14,7 +14,8 @@ class Settings(BaseSettings):
     cookie_secure: bool = False
     web_origin: str = "http://localhost:3001"
     login_max_attempts: int = 8  # per email+ip per 15 min
-    admin_emails: str = ""  # comma separated; these accounts get the admin flag at registration
+    admin_emails: str = ""
+    sms_provider: str = "console"  # comma separated; these accounts get the admin flag at registration
 
 
 @lru_cache

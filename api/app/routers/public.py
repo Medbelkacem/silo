@@ -5,6 +5,7 @@ from sqlalchemy import select
 
 from ..deps import Db, MaybeAuth, err
 from ..models import Category, Parcel, Product, Space, StockLevel, Tariff
+from ..ref import km
 from ..schemas import product_public, space_public
 from ..search import provider
 from ..security import delivery_code
@@ -56,7 +57,13 @@ def search_products(
     for pid in ids:
         ls = levels[pid]
         d = [delays[lv.location.wilaya] for lv in ls if lv.location.wilaya in delays]
-        items.append(product_public(products[pid], ls, min(d) if d else None))
+        hit = product_public(products[pid], ls, min(d) if d else None)
+        dists = [x for x in (km(dest, lv.location.wilaya) for lv in ls if lv.stock_qty - lv.reserved_qty > 0) if x is not None]
+        hit["distanceKm"] = min(dists) if dists else None
+        items.append(hit)
+    if sort == "distance" and dest:
+        items.sort(key=lambda h: (h["distanceKm"] is None, h["distanceKm"] or 0))
+        items = items[:50]
     return {"items": items, "total": total}
 
 
@@ -71,7 +78,12 @@ def search_spaces(
          "priceMax": priceMax, "services": services, "minTermMax": minTermMax, "sort": sort, "to": _dest(ctx, to)}
     ids, total = provider.space_ids(db, f)
     spaces = {s.id: s for s in db.scalars(select(Space).where(Space.id.in_(ids)))}
-    return {"items": [space_public(spaces[i]) for i in ids], "total": total}
+    dest = f["to"]
+    items = [{**space_public(spaces[i]), "distanceKm": km(dest, spaces[i].wilaya)} for i in ids]
+    if sort == "distance" and dest:
+        items.sort(key=lambda h: (h["distanceKm"] is None, h["distanceKm"] or 0))
+        items = items[:50]
+    return {"items": items, "total": total}
 
 
 def _visible_product(db, pid: str) -> Product:
@@ -92,11 +104,11 @@ def product(pid: str, db: Db, ctx: MaybeAuth, to: int | None = None):
 
 
 def choose_location(levels: list[StockLevel], qty: int, dest: int, fees: dict[int, int]) -> StockLevel | None:
-    """Pick the location that ships: enough stock, same wilaya as the destination first, then the cheapest fee."""
+    """Pick the location that ships: enough stock, closest to the destination (same wilaya = 0 km), then the cheapest fee."""
     ok = [lv for lv in levels if lv.stock_qty - lv.reserved_qty >= qty and lv.location.wilaya in fees]
     if not ok:
         return None
-    return min(ok, key=lambda lv: (lv.location.wilaya != dest, fees[lv.location.wilaya]))
+    return min(ok, key=lambda lv: (km(lv.location.wilaya, dest) or 0, fees[lv.location.wilaya]))
 
 
 def quotes(db, p: Product, qty: int, dest: int) -> list[dict]:
@@ -112,7 +124,8 @@ def quotes(db, p: Product, qty: int, dest: int) -> list[dict]:
         if lv:
             t = tariffs[lv.location.wilaya]
             out.append({"companyId": cid, "companyName": t.company.name, "feeDa": t.fee_da, "delayDays": t.delay_days,
-                        "locationId": lv.location.id, "pickup": {"wilaya": lv.location.wilaya, "commune": lv.location.commune}})
+                        "locationId": lv.location.id, "pickup": {"wilaya": lv.location.wilaya, "commune": lv.location.commune},
+                        "distanceKm": km(lv.location.wilaya, dest)})
     return sorted(out, key=lambda x: (x["feeDa"], x["delayDays"]))
 
 

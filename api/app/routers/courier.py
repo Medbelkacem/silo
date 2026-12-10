@@ -9,6 +9,7 @@ from ..notify import notify
 from ..schemas import DeliverIn, FailIn, ScanIn, offer_out, order_out
 from ..security import code_hash, delivery_code
 from ..services import move_order, move_parcel, pick_up
+from ..sms import send_sms, tracking_url
 from .records import create_order_lines
 
 router = APIRouter(prefix="/courier", tags=["courier"])
@@ -108,6 +109,9 @@ def start(pid: str, ctx: Auth):
     p.code_hash = code_hash(p.id, delivery_code(p.id, attempt))
     p.code_attempts = 0
     p.code_locked = False
+    # Rule 5: the SMS never carries the code; it points to the tracking page, which shows it while out for delivery.
+    send_sms(ctx.db, p.order.recipient_phone, f"Silo : votre colis {p.tracking_code} arrive aujourd'hui. Votre code de remise : {tracking_url(p.tracking_token)}",
+             "OUT_FOR_DELIVERY", p.id)
     ctx.db.commit()
     return mission_out(p)
 
