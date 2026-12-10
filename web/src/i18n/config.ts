@@ -1,0 +1,8 @@
+export const LOCALES = ["fr", "ar"] as const;
+export type Locale = (typeof LOCALES)[number];
+export const DEFAULT_LOCALE: Locale = "fr";
+export const LOCALE_COOKIE = "silo_locale";
+export const isRtl = (l: string) => l === "ar";
+export function asLocale(v: string | undefined | null): Locale {
+  return v === "ar" ? "ar" : "fr";
+}

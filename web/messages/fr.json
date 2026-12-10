@@ -1,0 +1,443 @@
+{
+  "common": {
+    "tagline": "Cherchez du stock, cherchez un espace, faites livrer.",
+    "search": "Rechercher",
+    "cancel": "Annuler",
+    "retry": "Réessayer",
+    "loading": "Chargement",
+    "errorTitle": "Le chargement a échoué.",
+    "back": "Retour",
+    "save": "Enregistrer",
+    "continue": "Continuer",
+    "signIn": "Se connecter",
+    "signUp": "Créer un compte",
+    "signOut": "Se déconnecter",
+    "language": "Langue",
+    "switchTo": "العربية",
+    "more": "Plus",
+    "close": "Fermer",
+    "menu": "Menu",
+    "verified": "Vérifié",
+    "notFoundTitle": "Introuvable",
+    "notFoundBody": "Cet élément n'existe pas ou vous n'y avez pas accès.",
+    "comingTitle": "Bientôt ici",
+    "comingBody": "Cet écran est construit au jalon {n} du plan.",
+    "devClearMock": "Vider les données du mock",
+    "switchArea": "Changer d'espace",
+    "home": "Accueil"
+  },
+  "areas": {
+    "b": "Acheteur",
+    "s": "Vendeur",
+    "h": "Hôte d'espace",
+    "c": "Société de livraison",
+    "k": "Livreur",
+    "a": "Administration"
+  },
+  "roles": {
+    "buyer": "Acheteur",
+    "buyerDesc": "Je cherche du stock ou un espace, je commande et je fais livrer.",
+    "seller": "Vendeur",
+    "sellerDesc": "Je publie mes produits et mon stock, je réponds aux demandes.",
+    "host": "Hôte d'espace",
+    "hostDesc": "Je loue un entrepôt ou de l'espace libre et je prépare les commandes.",
+    "company": "Société de livraison",
+    "companyDesc": "Je prends des livraisons, j'affecte mes livreurs, je fixe mes tarifs.",
+    "courier": "Livreur",
+    "courierDesc": "Je livre pour une société de livraison inscrite sur Silo."
+  },
+  "nav": {
+    "b": {
+      "home": "Accueil",
+      "saved": "Recherches",
+      "requests": "Demandes",
+      "orders": "Commandes",
+      "cart": "Panier",
+      "bookings": "Réservations",
+      "transfers": "Transferts",
+      "customers": "Clients",
+      "settlements": "Règlements"
+    },
+    "s": {
+      "home": "Accueil",
+      "products": "Produits",
+      "requests": "Demandes reçues",
+      "offers": "Offres",
+      "orders": "Commandes",
+      "settlements": "Règlements",
+      "profile": "Profil public"
+    },
+    "h": {
+      "home": "Accueil",
+      "spaces": "Espaces",
+      "bookings": "Réservations",
+      "transfers": "Arrivages",
+      "orders": "Préparation",
+      "settlements": "Règlements"
+    },
+    "c": {
+      "home": "Dispatch",
+      "couriers": "Livreurs",
+      "tariffs": "Tarifs",
+      "cash": "Encaissements",
+      "settlements": "Règlements"
+    },
+    "k": {
+      "home": "Missions",
+      "scan": "Scanner",
+      "cash": "Caisse"
+    },
+    "a": {
+      "home": "Vérifications",
+      "categories": "Catégories",
+      "listings": "Annonces",
+      "disputes": "Litiges",
+      "users": "Utilisateurs",
+      "audit": "Journal"
+    }
+  },
+  "landing": {
+    "title": "Qui a ce produit en stock ?",
+    "subtitle": "Silo cherche chez les vendeurs et les entrepôts de toute l'Algérie, puis livre, avec un code de remise et le paiement à la livraison.",
+    "howTitle": "Comment ça marche",
+    "step1Title": "Cherchez du stock",
+    "step1Body": "Tapez un produit. Voyez qui l'a, en quelle quantité, à quel prix et dans quelle wilaya. Rien ne correspond ? Publiez une demande, les vendeurs vous répondent.",
+    "step2Title": "Cherchez un espace",
+    "step2Body": "Un entrepôt à Sétif, des palettes au frais à Oran : filtrez par wilaya, surface, type et prix, puis réservez.",
+    "step3Title": "Faites livrer",
+    "step3Body": "Depuis le stock du vendeur ou depuis votre espace loué, chez vous ou chez votre client. QR sur chaque colis, code à 4 chiffres, paiement en espèces.",
+    "ctaSell": "Je vends du stock",
+    "ctaHost": "Je loue de l'espace",
+    "ctaDeliver": "Je livre",
+    "footer": "Silo · Algérie"
+  },
+  "search": {
+    "products": "Produits",
+    "spaces": "Espaces",
+    "placeholderProducts": "Produit, marque, référence…",
+    "placeholderSpaces": "Wilaya, commune, type d'espace…",
+    "submit": "Rechercher",
+    "filters": "Filtres",
+    "applyFilters": "Voir les résultats",
+    "clearFilters": "Effacer",
+    "sort": "Trier",
+    "sortRelevance": "Pertinence",
+    "sortPrice": "Prix",
+    "sortDistance": "Distance",
+    "sortAvailability": "Disponibilité",
+    "sortSurface": "Surface",
+    "wilaya": "Wilaya",
+    "anyWilaya": "Toutes les wilayas",
+    "commune": "Commune",
+    "category": "Catégorie",
+    "anyCategory": "Toutes les catégories",
+    "priceMin": "Prix min (DA)",
+    "priceMax": "Prix max (DA)",
+    "minOrderMax": "Commande minimum jusqu'à",
+    "band": "Disponibilité",
+    "anyBand": "Toutes",
+    "verifiedOnly": "Vendeurs vérifiés seulement",
+    "surfaceMin": "Surface min (m²)",
+    "palletsMin": "Palettes min",
+    "spaceType": "Type",
+    "anyType": "Tous les types",
+    "pricePerMonthMax": "Prix max par mois (DA)",
+    "services": "Services",
+    "minTermMax": "Engagement max (mois)",
+    "availableBy": "Disponible avant le",
+    "results": "{count, plural, =0 {Aucun résultat} one {# résultat} other {# résultats}}",
+    "emptyProductsTitle": "Personne n'a encore publié ce stock.",
+    "emptyProductsBody": "Publiez une demande : Silo la transmet aux vendeurs de cette catégorie, qui vous répondent avec une offre.",
+    "emptySpacesTitle": "Aucun espace ne correspond pour l'instant.",
+    "emptySpacesBody": "Publiez une demande d'espace : les hôtes de la wilaya sont prévenus et vous font une offre.",
+    "emptyNoQuery": "Tapez ce que vous cherchez pour commencer.",
+    "postRequest": "Publier une demande",
+    "saveSearch": "Enregistrer et m'alerter",
+    "list": "Liste",
+    "map": "Carte",
+    "perMonth": "/ mois",
+    "from": "dès"
+  },
+  "auth": {
+    "loginTitle": "Connexion",
+    "loginBody": "Entrez votre numéro de mobile. Nous vous envoyons un code par SMS.",
+    "phone": "Numéro de mobile",
+    "phonePlaceholder": "05 55 12 34 56",
+    "phoneInvalid": "Entrez un numéro mobile algérien (05, 06 ou 07).",
+    "sendCode": "Recevoir le code",
+    "codeTitle": "Entrez le code",
+    "codeBody": "Code envoyé au {phone}.",
+    "code": "Code à 6 chiffres",
+    "verify": "Valider",
+    "resend": "Renvoyer le code",
+    "resendIn": "Renvoyer dans {s} s",
+    "changePhone": "Changer de numéro",
+    "devCode": "Mode développement : le code est {code}.",
+    "noAccount": "Pas encore de compte ?",
+    "haveAccount": "Déjà un compte ?",
+    "signupTitle": "Créer un compte",
+    "signupRolesBody": "Que voulez-vous faire sur Silo ? Vous pourrez ajouter un rôle plus tard.",
+    "profileTitle": "Votre organisation",
+    "profileBody": "Ces informations apparaissent sur vos annonces. La vérification se fait ensuite.",
+    "yourName": "Votre nom",
+    "orgName": "Nom de l'entreprise ou de la boutique",
+    "orgWilaya": "Wilaya",
+    "chooseWilaya": "Choisir une wilaya",
+    "finish": "Terminer",
+    "courierOnlyNote": "En tant que livreur, vous n'avez pas besoin d'entreprise. Votre société de livraison vous ajoute avec votre numéro."
+  },
+  "guard": {
+    "noRoleTitle": "Ce rôle n'est pas activé",
+    "noRoleBody": "Votre organisation « {org} » n'a pas encore le rôle {role}.",
+    "addRole": "Activer le rôle {role}",
+    "noOrgTitle": "Finissez votre inscription",
+    "noOrgBody": "Créez votre organisation pour accéder à cet espace.",
+    "finishSignup": "Finir l'inscription",
+    "adminOnly": "Cet espace est réservé à l'équipe Silo.",
+    "courierUnlinkedTitle": "Vous n'êtes rattaché à aucune société",
+    "courierUnlinkedBody": "Donnez votre numéro {phone} à votre société de livraison : elle vous ajoute depuis son espace Livreurs, et vos missions apparaissent ici."
+  },
+  "checklist": {
+    "title": "Pour commencer",
+    "verify": "Envoyer vos documents de vérification",
+    "verifyBody": "Registre de commerce ou carte d'artisan. Sans vérification, vous pouvez préparer vos annonces mais pas les publier.",
+    "addProduct": "Ajouter un premier produit",
+    "addProductBody": "Photos, poids, quantité, prix par palier et lieu de retrait.",
+    "publish": "Publier",
+    "publishBody": "Votre produit apparaît dans la recherche dès que l'équipe Silo vous a vérifié.",
+    "addSpace": "Ajouter un premier espace",
+    "addSpaceBody": "Photos, surface ou palettes, type, services et prix par mois.",
+    "publishSpace": "Publier l'espace",
+    "publishSpaceBody": "L'adresse exacte reste cachée jusqu'à la réservation confirmée.",
+    "status": {
+      "UNVERIFIED": "Non vérifié",
+      "PENDING": "Vérification en cours",
+      "VERIFIED": "Vérifié",
+      "REJECTED": "Refusé"
+    }
+  },
+  "buyerHome": {
+    "title": "Que cherchez-vous ?",
+    "openRequests": "Demandes ouvertes",
+    "recentOrders": "Commandes en cours",
+    "activeBookings": "Réservations"
+  },
+  "courier": {
+    "tabTake": "À prendre",
+    "tabDeliver": "À livrer",
+    "tabReturns": "Retours",
+    "scanTitle": "Scanner un colis",
+    "scanTyped": "Ou tapez le numéro du colis",
+    "scanPlaceholder": "SLO-0000-0000",
+    "syncOk": "Tout est synchronisé",
+    "emptyTake": "Aucune mission à prendre. Votre société vous en affecte depuis le dispatch.",
+    "emptyDeliver": "Aucun colis à livrer. Scannez un colis au point de retrait pour commencer la tournée.",
+    "emptyReturns": "Aucun retour en cours."
+  },
+  "pages": {
+    "b": {
+      "saved": {
+        "title": "Recherches enregistrées",
+        "empty": "Enregistrez une recherche pour être alerté quand un produit ou un espace correspond.",
+        "cta": "Lancer une recherche"
+      },
+      "cart": {
+        "title": "Panier",
+        "empty": "Votre panier est vide. Trouvez un produit et ajoutez-le.",
+        "cta": "Chercher un produit"
+      },
+      "checkout": {
+        "title": "Commander",
+        "empty": "Rien à commander : votre panier est vide.",
+        "cta": "Chercher un produit"
+      },
+      "requests": {
+        "title": "Mes demandes",
+        "empty": "Pas de demande. Quand une recherche ne donne rien, publiez une demande et recevez des offres.",
+        "cta": "Publier une demande"
+      },
+      "requestNew": {
+        "title": "Nouvelle demande"
+      },
+      "requestDetail": {
+        "title": "Demande"
+      },
+      "orders": {
+        "title": "Mes commandes",
+        "empty": "Aucune commande. Cherchez un produit pour passer votre première commande.",
+        "cta": "Chercher un produit"
+      },
+      "orderDetail": {
+        "title": "Commande"
+      },
+      "bookings": {
+        "title": "Mes réservations",
+        "empty": "Aucune réservation d'espace. Cherchez un entrepôt ou des palettes près de chez vous.",
+        "cta": "Chercher un espace"
+      },
+      "transfers": {
+        "title": "Transferts de stock",
+        "empty": "Aucun transfert. Réservez un espace, puis envoyez-y vos produits.",
+        "cta": "Voir mes réservations"
+      },
+      "customers": {
+        "title": "Mes clients",
+        "empty": "Vos clients apparaissent ici quand vous commandez pour les faire livrer chez eux.",
+        "cta": "Chercher un produit"
+      },
+      "settlements": {
+        "title": "Règlements",
+        "empty": "Aucun règlement. Les montants dus apparaissent après chaque livraison.",
+        "cta": "Voir mes commandes"
+      }
+    },
+    "s": {
+      "products": {
+        "title": "Mes produits",
+        "empty": "Aucun produit. Ajoutez votre premier produit et son stock.",
+        "cta": "Ajouter un produit"
+      },
+      "productNew": {
+        "title": "Nouveau produit"
+      },
+      "productDetail": {
+        "title": "Produit"
+      },
+      "requests": {
+        "title": "Demandes reçues",
+        "empty": "Aucune demande pour vos catégories. Ajoutez des produits pour être mis en relation.",
+        "cta": "Ajouter un produit"
+      },
+      "offers": {
+        "title": "Mes offres",
+        "empty": "Aucune offre envoyée. Répondez à une demande reçue pour faire une offre.",
+        "cta": "Voir les demandes"
+      },
+      "orders": {
+        "title": "Commandes à traiter",
+        "empty": "Aucune commande. Elles arrivent ici dès qu'un acheteur commande un de vos produits.",
+        "cta": "Voir mes produits"
+      },
+      "orderDetail": {
+        "title": "Commande"
+      },
+      "settlements": {
+        "title": "Règlements",
+        "empty": "Aucun règlement. Ce que l'on vous doit apparaît après chaque livraison.",
+        "cta": "Voir les commandes"
+      },
+      "profile": {
+        "title": "Profil public"
+      }
+    },
+    "h": {
+      "spaces": {
+        "title": "Mes espaces",
+        "empty": "Aucun espace. Publiez votre entrepôt ou votre espace libre.",
+        "cta": "Ajouter un espace"
+      },
+      "spaceNew": {
+        "title": "Nouvel espace"
+      },
+      "spaceDetail": {
+        "title": "Espace"
+      },
+      "bookings": {
+        "title": "Demandes de réservation",
+        "empty": "Aucune demande de réservation. Elles arrivent quand un marchand réserve un de vos espaces.",
+        "cta": "Voir mes espaces"
+      },
+      "transfers": {
+        "title": "Arrivages",
+        "empty": "Aucun arrivage prévu. Les marchands qui ont réservé vous envoient leur stock ici.",
+        "cta": "Voir les réservations"
+      },
+      "orders": {
+        "title": "Commandes à préparer",
+        "empty": "Aucune commande à préparer sur le stock que vous hébergez.",
+        "cta": "Voir les arrivages"
+      },
+      "settlements": {
+        "title": "Règlements",
+        "empty": "Aucun règlement. Les loyers mensuels des réservations apparaissent ici.",
+        "cta": "Voir les réservations"
+      }
+    },
+    "c": {
+      "home": {
+        "title": "Dispatch",
+        "empty": "Aucun colis à affecter. Fixez vos tarifs pour apparaître au moment de la commande.",
+        "cta": "Fixer mes tarifs"
+      },
+      "couriers": {
+        "title": "Livreurs",
+        "empty": "Aucun livreur. Ajoutez vos livreurs avec leur numéro de mobile.",
+        "cta": "Ajouter un livreur"
+      },
+      "tariffs": {
+        "title": "Tarifs",
+        "empty": "Aucun tarif. Sans tarif entre deux wilayas, vous n'êtes pas proposé aux acheteurs.",
+        "cta": "Ajouter un tarif"
+      },
+      "parcelDetail": {
+        "title": "Colis"
+      },
+      "cash": {
+        "title": "Encaissements",
+        "empty": "Aucun encaissement. L'argent collecté par vos livreurs apparaît ici, par livreur.",
+        "cta": "Voir le dispatch"
+      },
+      "settlements": {
+        "title": "Règlements",
+        "empty": "Aucun règlement. Vos frais de livraison dus apparaissent après chaque livraison.",
+        "cta": "Voir le dispatch"
+      }
+    },
+    "k": {
+      "missionDetail": {
+        "title": "Mission"
+      },
+      "cash": {
+        "title": "Caisse",
+        "empty": "Rien à reverser. L'argent encaissé lors de vos livraisons apparaît ici.",
+        "cta": "Voir mes missions"
+      }
+    },
+    "a": {
+      "home": {
+        "title": "Vérifications",
+        "empty": "Aucune organisation en attente de vérification.",
+        "cta": "Voir les utilisateurs"
+      },
+      "categories": {
+        "title": "Catégories"
+      },
+      "listings": {
+        "title": "Modération des annonces",
+        "empty": "Aucune annonce signalée.",
+        "cta": "Voir le journal"
+      },
+      "disputes": {
+        "title": "Litiges",
+        "empty": "Aucun litige ouvert.",
+        "cta": "Voir le journal"
+      },
+      "users": {
+        "title": "Utilisateurs",
+        "empty": "Aucun utilisateur.",
+        "cta": "Voir le journal"
+      },
+      "audit": {
+        "title": "Journal d'audit",
+        "empty": "Aucun événement enregistré.",
+        "cta": "Voir les vérifications"
+      }
+    }
+  },
+  "public": {
+    "productTitle": "Produit",
+    "spaceTitle": "Espace",
+    "trackTitle": "Suivi de colis",
+    "trackNotFound": "Ce lien de suivi n'existe pas ou a expiré."
+  }
+}

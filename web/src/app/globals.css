@@ -1,0 +1,57 @@
+@import "tailwindcss";
+
+/* Silo brand tokens — flat, no gradients, hairlines. */
+@theme {
+  --color-green: #0B6B4F;
+  --color-green-ink: #F7F4EC;
+  --color-ink: #14211C;
+  --color-amber: #F4A63A;
+  --color-sand: #F1EEE6;
+  --color-sand-strong: #DDD8CB;
+  --color-paper: #F7F4EC;
+  --color-hairline: #E6E1D3;
+  --color-hairline-soft: #EFEBDF;
+  --color-muted: #5B6B64;
+  --color-faint: #8A968F;
+  --color-success: #1F9D63;
+  --color-error: #D64545;
+  --color-info: #2F6FDB;
+
+  --color-chip-delivered-bg: #DCF3E6;
+  --color-chip-delivered-fg: #0F5E3A;
+  --color-chip-transit-bg: #DCE8FB;
+  --color-chip-transit-fg: #1D4A9C;
+  --color-chip-pending-bg: #FDEBC8;
+  --color-chip-pending-fg: #7A4A05;
+  --color-chip-failed-bg: #FBDEDE;
+  --color-chip-failed-fg: #8E2424;
+
+  --font-sans: var(--font-jakarta), var(--font-cairo), system-ui, sans-serif;
+  --font-arabic: var(--font-cairo), var(--font-jakarta), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+
+  --radius-field: 12px;
+  --radius-sheet: 24px;
+
+  --breakpoint-desk: 960px;
+}
+
+@layer base {
+html { -webkit-text-size-adjust: 100%; }
+body {
+  background: #FFFFFF;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-weight: 500;
+}
+html[lang="ar"] body { font-family: var(--font-arabic); }
+
+/* Amounts, codes and numbers: Latin digits, mono, never mirrored. */
+.num { font-family: var(--font-mono); direction: ltr; unicode-bidi: isolate; font-variant-numeric: tabular-nums; }
+
+:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+}
+
+@keyframes silo-pulse { 50% { opacity: .55; } }
+.skeleton { background: var(--color-sand); border-radius: 8px; animation: silo-pulse 1.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
