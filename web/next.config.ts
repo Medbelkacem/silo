@@ -7,6 +7,8 @@ const root = path.resolve(".");
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   poweredByHeader: false,
   outputFileTracingRoot: root,
   output: "standalone",
